@@ -22,6 +22,18 @@ defmodule SM.Structs do
         pop_count value, and the add the result to the stack
         APPLY: operation([poped_value_1, poped_value_2, ..., poped_value_N], pop_count)
      
+     - :reg_push
+        Read the value stored in register <reg> and push at the top of the stack
+        APPLY: operation(reg_value, operand)
+
+     - :pop_reg
+        Pop from stack pop_count elements, apply operation and store result in register
+        APPLY: operation(machine, [poped_value_1, poped_value_2, ..., poped_value_N], reg, operand)
+
+     - :reg
+        Apply operation and store result in register
+        APPLY: operation(machine, reg, operand)
+
      - :read_jump
         Not implemented yet
     
@@ -31,6 +43,7 @@ defmodule SM.Structs do
       :bytecode,
       type: nil,
       pop_count: 0,
+      register: nil,
       operation: nil
     ]
     
@@ -81,6 +94,32 @@ defmodule SM.Structs do
     def skle(ip, _, _), do: ip + 1
 
     def dup(lst, c), do: Enum.take(lst, c)
+    
+    def mvfr(rv, _op), do: rv
+
+    def mvtr(_machine, [a], _reg, _op), do: a
+
+    def incr(reg, machine, nil) do
+      %{^reg => rv} = machine
+      rv + 1 
+    end
+    def incr(reg, machine, op) do
+      %{^reg => rv} = machine
+      rv + op 
+    end
+     
+    def decr(reg, machine, nil) do
+      %{^reg => rv} = machine
+      rv - 1 
+    end
+    def decr(reg, machine, op) do
+      %{^reg => rv} = machine
+      rv - op 
+    end
+    
+    def strr(_reg, _machine, op), do: op
+    
+    
   end
 
   defmodule Inst do
@@ -90,14 +129,17 @@ defmodule SM.Structs do
     ]
   end
   
-  defmodule Program do
+  defmodule Machine do
     defstruct [
-      instructions: %{
-        0 => %Inst{
-          bytecode: 0
-        }
-      },
-      ip: 0
+      program: %{},
+      main_stack: [],
+      temp_stack: [],
+      buffer: [],
+      ip: 0,
+      ra: 0,
+      rb: 0,
+      rc: 0,
+      rd: 0
     ]
   end
   

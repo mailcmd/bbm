@@ -4,6 +4,11 @@ is a very simple Stack Machine made in Elixir lang.
 
 This project is just for fun, I don't have much more to say about that.
 
+## TODO
+- [ ] Assembler support comment
+- [ ] Compiling in debug mode respect line numbers on assembler code 
+- 
+
 ## Instructions
 
 ### Notes about Instructions
@@ -74,7 +79,7 @@ There are 5 types of instructions:
 > to `current position` + `offset`.
 
 **jsnz `offset`** (type: :pop_jump)
-> Pop 2 values from the top of the stack, compare if it is not equal to zero, and if it is true move the IP 
+> Pop 1 value from the top of the stack, compare if it is not equal to zero, and if it is true move the IP 
 > to `current position` + `offset`.
 
 **jseq `offset`** (type: :pop_jump)
