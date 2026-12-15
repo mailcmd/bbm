@@ -12,38 +12,38 @@ are labels, so they has not a direct bytecode traduction but rather refers to a 
 within the program.
 
 There are 5 types of instructions:
- - :jump
-    Do not touch the stack, just move IP <operand> offset.
+ - *:jump*
+    > Do not touch the stack, just move IP to a specific position.
     
- - :push
-    Add operand to stack and move to IP + 1.
+ - *:push*
+    > Add operand to stack and move to IP + 1.
    
- - :pop_push
-    Pop from stack <pop_count> elements, apply <operation>, and add result to stack; then move to 
-    IP + 1. 
-    CALL: operation(poped_value_1, poped_value_2, ..., poped_value_N)
+ - *:pop_push*
+    > Pop from stack `pop_count` elements, apply `operation`, and add result to stack; then move to 
+    > IP + 1. 
+    > CALL: operation(poped_value_1, poped_value_2, ..., poped_value_N)
     
- - :pop_jump
-    Pop from stack <pop_count> elements and apply <operation> to alter IP.
-    CALL: operation(ip, [poped_value_1, poped_value_2, ..., poped_value_N], operand)
+ - *:pop_jump*
+    > Pop from stack `pop_count` elements and apply `operation` to alter IP.
+    > CALL: operation(ip, [poped_value_1, poped_value_2, ..., poped_value_N], operand)
     
- - :read_push
-    Read (but not pop) <operand> values from the stack, apply <operation> to this values and the
-    <pop_count> value, and then add the result to the stack.
-    CALL: operation([poped_value_1, poped_value_2, ..., poped_value_N], pop_count)
+ - *:read_push*
+    > Read (but not pop) <operand> values from the stack, apply `operation` to this values and the
+    > `pop_count` value, and then add the result to the stack.
+    > CALL: operation([poped_value_1, poped_value_2, ..., poped_value_N], pop_count)
  
- - :read_jump
-    Not implemented yet
+ - *:read_jump*
+    > Not implemented yet
 
 ### List of instructions
 *nop* (type: :jump)
 > No operation: just do nothing and move the IP to the next instruction.
 
-*push <value>* (type: :push)
-> Push <value> to the stack.
+*push `value`* (type: :push)
+> Push `value` to the stack.
 
-*dup <offset>* (type: :read_push)
-> Read the value in the possition <offset> of the stack (starting from the top) and push to the top
+*dup `offset`* (type: :read_push)
+> Read the value in the possition `offset` of the stack (starting from the top) and push to the top
 > of the stack.
 
 *add* (type: :pop_push)
@@ -65,64 +65,64 @@ There are 5 types of instructions:
 > Pop 2 values from the top of the stack and calculate the remain of dividing them; then push the 
 > result to the top of the stack.
 
-*jump <offset>* (type: :jump)
-> Move the IP to the <current position> + <offset>. 
-> Instead of an integer value <offset> can be a label with the form :<lable>. 
+*jump `offset`* (type: :jump)
+> Move the IP to the `current position` + `offset`. 
+> Instead of an integer value `offset` can be a label with the form :<lable>. 
 
-*jsez <offset>* (type: :pop_jump)
+*jsez `offset`* (type: :pop_jump)
 > Pop 1 values from the top of the stack, compare if it is equal to zero, and if it is true move the IP 
-> to <current position> + <offset>.
+> to `current position` + `offset`.
 
-*jsnz <offset>* (type: :pop_jump)
+*jsnz `offset`* (type: :pop_jump)
 > Pop 2 values from the top of the stack, compare if it is not equal to zero, and if it is true move the IP 
-> to <current position> + <offset>.
+> to `current position` + `offset`.
 
-*jseq <offset>* (type: :pop_jump)
+*jseq `offset`* (type: :pop_jump)
 > Pop 2 values from the top of the stack, compare if they are equals, and if it is true move the IP 
-> to <current position> + <offset>.
+> to `current position` + `offset`.
 
-*jsne <offset>* (type: :pop_jump)
+*jsne `offset`* (type: :pop_jump)
 > Pop 2 values from the top of the stack, compare if they are not equals, and if it is true move the IP 
-> to <current position> + <offset>.
+> to `current position` + `offset`.
 
-*jsgt <offset>* (type: :pop_jump)
+*jsgt `offset`* (type: :pop_jump)
 > Pop 2 values from the top of the stack, compare if the first is greater than the second, 
-> and if it is true move the IP to <current position> + <offset>.
+> and if it is true move the IP to `current position` + `offset`.
 
-*jsge <offset>* (type: :pop_jump)
+*jsge `offset`* (type: :pop_jump)
 > Pop 2 values from the top of the stack, compare if the first is greater or equal than the second, 
-> and if it is true move the IP to <current position> + <offset>.
+> and if it is true move the IP to `current position` + `offset`.
 
-*jslt <offset>* (type: :pop_jump)
+*jslt `offset`* (type: :pop_jump)
 > Pop 2 values from the top of the stack, compare if the first is lesser than the second, 
-> and if it is true move the IP to <current position> + <offset>.
+> and if it is true move the IP to `current position` + `offset`.
 
-*jsle <offset>* (type: :pop_jump)
+*jsle `offset`* (type: :pop_jump)
 > Pop 2 values from the top of the stack, compare ifthe first is lesser or equal than the second, 
-> and if it is true move the IP to <current position> + <offset>.
+> and if it is true move the IP to `current position` + `offset`.
 
-*skeq <value>* (type: :pop_jump)
-> Pop 1 value from the top of the stack, compare if it is equal to <value>, and if it is true
+*skeq `value`* (type: :pop_jump)
+> Pop 1 value from the top of the stack, compare if it is equal to `value`, and if it is true
 > skip the next instruction and follow with the next below.
 
-*skne <value>* (type: :pop_jump)
-> Pop 1 value from the top of the stack, compare if it is not equal to <value>, and if it is true 
+*skne `value`* (type: :pop_jump)
+> Pop 1 value from the top of the stack, compare if it is not equal to `value`, and if it is true 
 > skip the next instruction and follow with the next below.
 
-*skgt <value>* (type: :pop_jump)
-> Pop 1 value from the top of the stack, compare if it is greater than <value>, if it is true 
+*skgt `value`* (type: :pop_jump)
+> Pop 1 value from the top of the stack, compare if it is greater than `value`, if it is true 
 > skip the next instruction and follow with the next below.
 
-*skge <value>* (type: :pop_jump)
-> Pop 1 value from the top of the stack, compare if it is greater or equal than <value>, if it is true 
+*skge `value`* (type: :pop_jump)
+> Pop 1 value from the top of the stack, compare if it is greater or equal than `value`, if it is true 
 > skip the next instruction and follow with the next below.
 
-*sklt <value>* (type: :pop_jump)
-> Pop 1 value from the top of the stack, compare if it is lesser than <value>, if it is true 
+*sklt `value`* (type: :pop_jump)
+> Pop 1 value from the top of the stack, compare if it is lesser than `value`, if it is true 
 > skip the next instruction and follow with the next below.
 
-*skle <value>* (type: :pop_jump)
-> Pop 1 value from the top of the stack, compare if it is lesser or equal than <value>, if it is true 
+*skle `value`* (type: :pop_jump)
+> Pop 1 value from the top of the stack, compare if it is lesser or equal than `value`, if it is true 
 > skip the next instruction and follow with the next below.
 
 
