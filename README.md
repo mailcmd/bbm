@@ -1,21 +1,130 @@
-# SM
+# BBM 
+BBM or Bobo Machine (“Bobo” is a Spanish term used to refer to someone who is not particularly smart)
+is a very simple Stack Machine made in Elixir lang.
 
-**TODO: Add description**
+This project is just for fun, I don't have much more to say about that.
 
-## Installation
+## Instructions
 
-If [available in Hex](https://hex.pm/docs/publish), the package can be installed
-by adding `sm` to your list of dependencies in `mix.exs`:
+### Notes about Instructions
+Every instruction is a keyword alone or a keyword and only one argument. Keywords starting with ":"
+are labels, so they has not a direct bytecode traduction but rather refers to a specific address 
+within the program.
 
-```elixir
-def deps do
-  [
-    {:sm, "~> 0.1.0"}
-  ]
-end
-```
+There are 5 types of instructions:
+ - :jump
+    Do not touch the stack, just move IP <operand> offset.
+    
+ - :push
+    Add operand to stack and move to IP + 1.
+   
+ - :pop_push
+    Pop from stack <pop_count> elements, apply <operation>, and add result to stack; then move to 
+    IP + 1. 
+    CALL: operation(poped_value_1, poped_value_2, ..., poped_value_N)
+    
+ - :pop_jump
+    Pop from stack <pop_count> elements and apply <operation> to alter IP.
+    CALL: operation(ip, [poped_value_1, poped_value_2, ..., poped_value_N], operand)
+    
+ - :read_push
+    Read (but not pop) <operand> values from the stack, apply <operation> to this values and the
+    <pop_count> value, and then add the result to the stack.
+    CALL: operation([poped_value_1, poped_value_2, ..., poped_value_N], pop_count)
+ 
+ - :read_jump
+    Not implemented yet
 
-Documentation can be generated with [ExDoc](https://github.com/elixir-lang/ex_doc)
-and published on [HexDocs](https://hexdocs.pm). Once published, the docs can
-be found at <https://hexdocs.pm/sm>.
+### List of instructions
+*nop* (type: :jump)
+> No operation: just do nothing and move the IP to the next instruction.
+
+*push <value>* (type: :push)
+> Push <value> to the stack.
+
+*dup <offset>* (type: :read_push)
+> Read the value in the possition <offset> of the stack (starting from the top) and push to the top
+> of the stack.
+
+*add* (type: :pop_push)
+> Pop 2 values from the top of the stack and add them; then push the result to the top of the stack.
+
+*sub* (type: :pop_push)
+> Pop 2 values from the top of the stack and subtract them; then push the result to the top of the
+> stack.
+
+*mul* (type: :pop_push)
+> Pop 2 values from the top of the stack and multiply them; then push the result to the top of the
+> stack.
+
+*div* (type: :pop_push)
+> Pop 2 values from the top of the stack and divide them; then push the result to the top of the
+> stack.
+
+*rem* (type: :pop_push)
+> Pop 2 values from the top of the stack and calculate the remain of dividing them; then push the 
+> result to the top of the stack.
+
+*jump <offset>* (type: :jump)
+> Move the IP to the <current position> + <offset>. 
+> Instead of an integer value <offset> can be a label with the form :<lable>. 
+
+*jsez <offset>* (type: :pop_jump)
+> Pop 1 values from the top of the stack, compare if it is equal to zero, and if it is true move the IP 
+> to <current position> + <offset>.
+
+*jsnz <offset>* (type: :pop_jump)
+> Pop 2 values from the top of the stack, compare if it is not equal to zero, and if it is true move the IP 
+> to <current position> + <offset>.
+
+*jseq <offset>* (type: :pop_jump)
+> Pop 2 values from the top of the stack, compare if they are equals, and if it is true move the IP 
+> to <current position> + <offset>.
+
+*jsne <offset>* (type: :pop_jump)
+> Pop 2 values from the top of the stack, compare if they are not equals, and if it is true move the IP 
+> to <current position> + <offset>.
+
+*jsgt <offset>* (type: :pop_jump)
+> Pop 2 values from the top of the stack, compare if the first is greater than the second, 
+> and if it is true move the IP to <current position> + <offset>.
+
+*jsge <offset>* (type: :pop_jump)
+> Pop 2 values from the top of the stack, compare if the first is greater or equal than the second, 
+> and if it is true move the IP to <current position> + <offset>.
+
+*jslt <offset>* (type: :pop_jump)
+> Pop 2 values from the top of the stack, compare if the first is lesser than the second, 
+> and if it is true move the IP to <current position> + <offset>.
+
+*jsle <offset>* (type: :pop_jump)
+> Pop 2 values from the top of the stack, compare ifthe first is lesser or equal than the second, 
+> and if it is true move the IP to <current position> + <offset>.
+
+*skeq <value>* (type: :pop_jump)
+> Pop 1 value from the top of the stack, compare if it is equal to <value>, and if it is true
+> skip the next instruction and follow with the next below.
+
+*skne <value>* (type: :pop_jump)
+> Pop 1 value from the top of the stack, compare if it is not equal to <value>, and if it is true 
+> skip the next instruction and follow with the next below.
+
+*skgt <value>* (type: :pop_jump)
+> Pop 1 value from the top of the stack, compare if it is greater than <value>, if it is true 
+> skip the next instruction and follow with the next below.
+
+*skge <value>* (type: :pop_jump)
+> Pop 1 value from the top of the stack, compare if it is greater or equal than <value>, if it is true 
+> skip the next instruction and follow with the next below.
+
+*sklt <value>* (type: :pop_jump)
+> Pop 1 value from the top of the stack, compare if it is lesser than <value>, if it is true 
+> skip the next instruction and follow with the next below.
+
+*skle <value>* (type: :pop_jump)
+> Pop 1 value from the top of the stack, compare if it is lesser or equal than <value>, if it is true 
+> skip the next instruction and follow with the next below.
+
+
+
 
