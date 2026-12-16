@@ -5,11 +5,11 @@ is a very simple Stack Machine made in Elixir lang.
 This project is just for fun, I don't have much more to say about that.
 
 ## TODO
-- [ ] Assembler support comment
-- [ ] Compiling in debug mode respect line numbers on assembler code 
+- [ ] Assembler fully support comment
+- [x] Compiling in debug mode respect line numbers on assembler code 
 - 
 
-## Instructions
+## Boboassembler Instructions
 
 ### Notes about Instructions
 Every instruction is a keyword alone or a keyword and only one argument. Keywords starting with ":"
@@ -33,14 +33,27 @@ There are 5 types of instructions:
     > CALL: operation(ip, [poped_value_1, poped_value_2, ..., poped_value_N], operand)
     
  - *:read_push*
-    > Read (but not pop) <operand> values from the stack, apply `operation` to this values and the
+    > Read (but not pop) `operand` values from the stack, apply `operation` to this values and the
     > `pop_count` value, and then add the result to the stack.
     > CALL: operation([poped_value_1, poped_value_2, ..., poped_value_N], pop_count)
  
  - *:read_jump*
     > Not implemented yet
 
-### List of instructions
+ - *:reg_push*
+    > Read the value stored in register `register` and push at the top of the stack
+    > APPLY: operation(reg_value, operand)
+
+ - *:pop_reg*
+    > Pop from stack `pop_count` elements, apply operation and store result in register
+    > APPLY: operation(machine, [poped_value_1, poped_value_2, ..., poped_value_N], reg, operand)
+
+ - *:reg*
+    > Apply operation using a register and operand, then store result in a register
+    > APPLY: operation(machine, reg, operand)
+
+
+### List of instructions of Boboassembler
 **nop** (type: :jump)
 > No operation: just do nothing and move the IP to the next instruction.
 
@@ -130,6 +143,19 @@ There are 5 types of instructions:
 > Pop 1 value from the top of the stack, compare if it is lesser or equal than `value`, if it is true 
 > skip the next instruction and follow with the next below.
 
+**mvta** **mvtb** **mvtc** **mvtd** (move to register `x`)
+> Move from stack to the corresponding register.
 
+**mvfa** **mvfb** **mvfc** **mvfd** (move from register `x`)
+> Move from the corresponding register to the top of the stack.
+
+**inca** **incb** **incc** **incd**
+> Increment in `operand` count the corresponding register (if no operand increment 1).
+
+**deca** **decb** **decc** **decd**
+> Decrement in `operand` count the corresponding register (if no operand decrement 1).
+
+**stra** **strb** **strc** **strd**
+> Store `operand` in the corresponding register.
 
 
