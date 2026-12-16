@@ -143,19 +143,19 @@ There are 5 types of instructions:
 > Pop 1 value from the top of the stack, compare if it is lesser or equal than `value`, if it is true 
 > skip the next instruction and follow with the next below.
 
-**mvta** **mvtb** **mvtc** **mvtd** (move to register `x`)
+**mvta** / **mvtb** / **mvtc** / **mvtd** (move to register `x`)
 > Move from stack to the corresponding register.
 
-**mvfa** **mvfb** **mvfc** **mvfd** (move from register `x`)
+**mvfa** / **mvfb** / **mvfc** / **mvfd** (move from register `x`)
 > Move from the corresponding register to the top of the stack.
 
-**inca** **incb** **incc** **incd**
+**inca** / **incb** / **incc** / **incd**
 > Increment in `operand` count the corresponding register (if no operand increment 1).
 
-**deca** **decb** **decc** **decd**
+**deca** / **decb** / **decc** / **decd**
 > Decrement in `operand` count the corresponding register (if no operand decrement 1).
 
-**stra** **strb** **strc** **strd**
+**stra** / **strb** / **strc** / **strd**
 > Store `operand` in the corresponding register.
 
 

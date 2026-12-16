@@ -12,10 +12,10 @@
 
 stra 50
 mvfa 
-deca 
-mvfa 
 :loop
+    deca 
+    mvfa 
     add 
-    dup
+    mvfa
     jsnz :loop
 

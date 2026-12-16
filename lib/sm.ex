@@ -119,7 +119,7 @@ defmodule SM do
   def run(program, opts) when not is_struct(program, Machine) do
     run(%Machine{program: program}, opts)
   end
-  def run(%{ip: ip, program: insts} = machine, opts) 
+  def run(%{ip: ip, program: insts} = machine, opts)
       when is_map_key(insts, ip) do
       
     %{^ip => %{bytecode: bt, operand: op}} = insts
@@ -131,7 +131,9 @@ defmodule SM do
     machine = run_instruc(@insts_by_bytecode[bt], op, machine)
     
     opts[:debug] == true &&
-      IO.puts("  STACK: #{inspect Enum.reverse(machine.main_stack), charlists: :as_lists}")
+      IO.puts("  STACK: #{inspect Enum.reverse(machine.main_stack), charlists: :as_lists}" <>
+              "- REGS [#{machine.ra} #{machine.rb} #{machine.rc} #{machine.rd}]"
+      )
     
     run(machine, opts)
   end
@@ -176,7 +178,7 @@ defmodule SM do
   def run_instruc(%{type: :pop_reg} = inst, op, %{main_stack: stack, ip: ip} = machine) do
     %{operation: fun, pop_count: pop_c, register: reg} = inst
     {poped, stack} = pop(stack, pop_c)
-    machine 
+    machine
     |> Map.put(:ip, ip + 1)
     |> Map.put(:main_stack, stack)
     |> Map.put(reg, apply(fun, [machine, poped, reg, op]))
@@ -184,7 +186,7 @@ defmodule SM do
 
   def run_instruc(%{type: :reg} = inst, op, %{ip: ip} = machine) do
     %{operation: fun, register: reg} = inst
-    machine 
+    machine
     |> Map.put(:ip, ip + 1)
     |> Map.put(reg, apply(fun, [reg, machine, op]))
   end
@@ -205,7 +207,7 @@ defmodule SM do
     pop(stack, count - 1, [a | acc])
   end
   defp pop([], _count, _) do
-    raise RuntimeError.StackUnderflow, 
+    raise RuntimeError.StackUnderflow,
           message: "There is not enough data in the stack to perform this operation"
   end
   
