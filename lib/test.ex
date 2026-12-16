@@ -1,4 +1,4 @@
-defmodule SM.Tests do
+defmodule BBM.Tests do
   def source_code do
     """
       push 0

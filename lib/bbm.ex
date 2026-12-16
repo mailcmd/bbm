@@ -1,41 +1,15 @@
-defmodule SM do
-  alias SM.Structs.Machine
-  alias SM.Structs.Inst
+defmodule BBM do
+  alias BBM.Machine
+  alias BBM.Instruction, as: Inst
 
-  @insts_by_bytecode SM.InstructionsDefinition.get()
-    |> Enum.map(fn %{bytecode: bytecode} = inst -> {bytecode, inst} end)
+  @insts_by_opcode BBM.InstructionsSet.get()
+    |> Enum.map(fn %{opcode: opcode} = inst -> {opcode, inst} end)
     |> Enum.into(%{})
 
-  @insts_by_keyword SM.InstructionsDefinition.get()
+  @insts_by_keyword BBM.InstructionsSet.get()
     |> Enum.map(fn %{keyword: keyword} = inst -> {keyword, inst} end)
     |> Enum.into(%{})
   
-  ################################################################################################
-  ## Exceptions
-  ################################################################################################
-
-  defmodule RuntimeError.StackUnderflow do
-    defexception [:message]
-  end
-  defmodule CompileError.InvalidOperand do
-    defexception [:message]
-  end
-  defmodule CompileError.UnknownInstruction do
-    defexception [:message, :line]
-    @impl true
-    def message(exc) do
-      "#{exc.message} " <> (exc.line && "<- line #{exc.line}")
-    end
-  end
-  defmodule CompileError.OpenFileFail do
-    defexception [:message]
-  end
-
-  ################################################################################################
-  ## Public Utils
-  ################################################################################################
-  
-
   ################################################################################################
   ## Compile
   ################################################################################################
@@ -66,32 +40,32 @@ defmodule SM do
       {
         case inst |> String.trim() |> String.split(~r/[\t ]+/) do
           [":" <> _] ->
-            %Inst{bytecode: @insts_by_keyword["nop"].bytecode}
+            %Inst{opcode: @insts_by_keyword["nop"].opcode}
           [""]->
-            %Inst{bytecode: @insts_by_keyword["nop"].bytecode}
+            %Inst{opcode: @insts_by_keyword["nop"].opcode}
           [kw] ->
             if @insts_by_keyword[kw] == nil do
-              raise CompileError.UnknownInstruction,
+              raise Machine.CompileError.UnknownInstruction,
                     message: "Unknown instruction in:\n\t#{kw}",
                     line: debug && (idx + 1) || nil
             else
-              %Inst{bytecode: @insts_by_keyword[kw].bytecode}
+              %Inst{opcode: @insts_by_keyword[kw].opcode}
             end
           [kw, op] ->
             cond do
               @insts_by_keyword[kw] == nil ->
-                raise CompileError.UnknownInstruction,
+                raise Machine.CompileError.UnknownInstruction,
                       message: "Unknown instruction in:\n\t#{kw} #{op}",
                       line: debug && (idx + 1) || nil
                     
               is_string_integer(op) ->
-                %Inst{bytecode: @insts_by_keyword[kw].bytecode, operand: String.to_integer(op)}
+                %Inst{opcode: @insts_by_keyword[kw].opcode, operand: String.to_integer(op)}
                 
               is_integer(recover(op)) ->
-                %Inst{bytecode: @insts_by_keyword[kw].bytecode, operand: recover(op) - idx}
+                %Inst{opcode: @insts_by_keyword[kw].opcode, operand: recover(op) - idx}
                 
               true ->
-                raise CompileError.InvalidOperand,
+                raise Machine.CompileError.InvalidOperand,
                       message: "Invalid operand in:\n\tline #{idx+1} -> #{kw} #{op}"
             end
         end,
@@ -107,7 +81,7 @@ defmodule SM do
       {:ok, content} ->
         compile(content, opts)
       {:error, reason} ->
-        raise CompileError.OpenFileFail,
+        raise Machine.CompileError.OpenFileFail,
               message: "Could not open the file '#{filepath}' (#{:file.format_error(reason)})"
     end
   end
@@ -117,70 +91,75 @@ defmodule SM do
   ################################################################################################
   def run(program_machine, opts \\ [])
   def run(program, opts) when not is_struct(program, Machine) do
-    run(%Machine{program: program}, opts)
+    %Machine{program: program}
+    |> Machine.mem_init()
+    |> run(opts)
   end
   def run(%{ip: ip, program: insts} = machine, opts)
       when is_map_key(insts, ip) do
       
-    %{^ip => %{bytecode: bt, operand: op}} = insts
-    inst = @insts_by_bytecode[bt]
+    %{^ip => %{opcode: bt, operand: op}} = insts
+    inst = @insts_by_opcode[bt]
     
-    opts[:debug] == true &&
+    opts[:debug] == true && bt != 0 &&
       IO.puts("#{inst.keyword} #{op}")
       
-    machine = run_instruc(@insts_by_bytecode[bt], op, machine)
+    machine = run_instruc(@insts_by_opcode[bt], op, machine)
     
-    opts[:debug] == true &&
-      IO.puts("  STACK: #{inspect Enum.reverse(machine.main_stack), charlists: :as_lists}" <>
+    opts[:debug] == true && bt != 0 &&
+      IO.puts("  STACK: #{inspect Enum.reverse(machine.stack), charlists: :as_lists}" <>
               "- REGS [#{machine.ra} #{machine.rb} #{machine.rc} #{machine.rd}]"
       )
     
     run(machine, opts)
   end
-  def run(machine, _), do: machine
+  def run(machine, _) do
+    IO.puts("-- END OF RUN --")
+    machine
+  end
   
   ################################################################################################
   ## Run instruct
   ################################################################################################
-  def run_instruc(%{type: :jump} = inst, op, %{main_stack: stack, ip: ip} = machine) do
+  def run_instruc(%{type: :jump} = inst, op, %{stack: stack, ip: ip} = machine) do
     %{operation: fun} = inst
-    %{machine | ip: apply(fun, [ip, op]), main_stack: stack}
+    %{machine | ip: apply(fun, [ip, op]), stack: stack}
   end
     
-  def run_instruc(%{type: :push}, op, %{main_stack: stack, ip: ip} = machine) do
-    %{machine | ip: ip + 1, main_stack: [op | stack]}
+  def run_instruc(%{type: :push}, op, %{stack: stack, ip: ip} = machine) do
+    %{machine | ip: ip + 1, stack: [op | stack]}
   end
 
-  def run_instruc(%{type: :pop_push} = inst, _op, %{main_stack: stack, ip: ip} = machine) do
-    %{operation: fun, pop_count: pop_c} = inst
+  def run_instruc(%{type: :pop_push} = inst, _op, %{stack: stack, ip: ip} = machine) do
+    %{operation: fun, count: pop_c} = inst
     {poped, stack} = pop(stack, pop_c)
-    %{machine | ip: ip + 1, main_stack: List.flatten([apply(fun, poped) | stack])}
+    %{machine | ip: ip + 1, stack: push(stack, apply(fun, poped))}
   end
     
-  def run_instruc(%{type: :pop_jump} = inst, op, %{main_stack: stack, ip: ip} = machine) do
-    %{operation: fun, pop_count: pop_c} = inst
+  def run_instruc(%{type: :pop_jump} = inst, op, %{stack: stack, ip: ip} = machine) do
+    %{operation: fun, count: pop_c} = inst
     {poped, stack} = pop(stack, pop_c)
-    %{machine | ip: apply(fun, [ip, poped, op]), main_stack: stack}
+    %{machine | ip: apply(fun, [ip, poped, op]), stack: stack}
   end
     
-  def run_instruc(%{type: :read_push} = inst, op, %{main_stack: stack, ip: ip} = machine) do
-    %{operation: fun, pop_count: pop_c} = inst
+  def run_instruc(%{type: :read_push} = inst, op, %{stack: stack, ip: ip} = machine) do
+    %{operation: fun, count: pop_c} = inst
     {poped, stack} = pop(stack, (op || 0) + 1)
     stack = (Enum.reverse(poped) ++ stack)
-    %{machine | ip: ip + 1, main_stack: List.flatten([apply(fun, [poped, pop_c]) | stack])}
+    %{machine | ip: ip + 1, stack: push(stack, apply(fun, [poped, pop_c]))}
   end
 
-  def run_instruc(%{type: :reg_push} = inst, op, %{main_stack: stack, ip: ip} = machine) do
+  def run_instruc(%{type: :reg_push} = inst, op, %{stack: stack, ip: ip} = machine) do
     %{operation: fun, register: reg} = inst
-    %{machine | ip: ip + 1, main_stack: List.flatten([apply(fun, [Map.get(machine, reg), op]) | stack])}
+    %{machine | ip: ip + 1, stack: push(stack, apply(fun, [Map.get(machine, reg), op]))}
   end
 
-  def run_instruc(%{type: :pop_reg} = inst, op, %{main_stack: stack, ip: ip} = machine) do
-    %{operation: fun, pop_count: pop_c, register: reg} = inst
+  def run_instruc(%{type: :pop_reg} = inst, op, %{stack: stack, ip: ip} = machine) do
+    %{operation: fun, count: pop_c, register: reg} = inst
     {poped, stack} = pop(stack, pop_c)
     machine
     |> Map.put(:ip, ip + 1)
-    |> Map.put(:main_stack, stack)
+    |> Map.put(:stack, stack)
     |> Map.put(reg, apply(fun, [machine, poped, reg, op]))
   end
 
@@ -191,8 +170,24 @@ defmodule SM do
     |> Map.put(reg, apply(fun, [reg, machine, op]))
   end
 
-  # def run_instruc(%{type: :read_jump} = inst, op, %{main_stack: stack, ip: ip} = machine) do
-  #   %{operation: fun, pop_count: pop_c} = inst
+  def run_instruc(%{type: :mem_push} = inst, op, %{stack: stack, ip: ip, mp: mp} = machine) do
+    %{operation: fun} = inst
+    mem = Machine.mem_get(machine, mp, (op || 1))
+    %{machine | ip: ip + 1, stack: push(stack, apply(fun, mem))}
+  end
+
+  def run_instruc(%{type: :pop_mem} = inst, op, %{stack: stack, ip: ip, mp: mp} = machine) do
+    %{operation: fun} = inst
+    {poped, stack} = pop(stack, (op || 1))
+    machine
+    |> Map.put(:ip, ip + 1)
+    |> Map.put(:stack, stack)
+    |> Machine.mem_set(mp, apply(fun, [Enum.reverse(poped)]))
+  end
+  
+
+  # def run_instruc(%{type: :read_jump} = inst, op, %{stack: stack, ip: ip} = machine) do
+  #   %{operation: fun, count: pop_c} = inst
   #   {poped, stack} = pop(stack, op + 1)
   #   stack = (Enum.reverse(poped) ++ stack)
   #   {apply(fun, [ip, poped, op]), stack}
@@ -207,9 +202,14 @@ defmodule SM do
     pop(stack, count - 1, [a | acc])
   end
   defp pop([], _count, _) do
-    raise RuntimeError.StackUnderflow,
+    raise Machine.RuntimeError.StackUnderflow,
           message: "There is not enough data in the stack to perform this operation"
   end
+  
+  defp push(stack, values) do
+    List.flatten([values] ++ stack)
+  end
+  
   
   defp is_string_integer(str) when is_binary(str) do
     case Integer.parse(str) do

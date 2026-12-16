@@ -1,21 +1,37 @@
-;   push 0
-;   push 1
 
-; :loop  
-;   dup 1
-;   dup 1
-;   add
-;   dup 0
-;   skgt 2584
-;   jump :loop
-
-
-stra 50
-mvfa 
+stra 1
 :loop
-    deca 
-    mvfa 
-    add 
     mvfa
-    jsnz :loop
+    inca 
+    mvfa
+    skgt 5
+    jump :loop
 
+setmp 0
+stmm 
+
+
+
+; stra 7
+; mvfa 
+; :loop
+;     push 2
+;     rem 
+;     jsnz :skip
+;     mvfa
+;     deca 2
+;     jump :add
+    
+; :skip
+;     deca 
+;     mvfa 
+;     jump :loop
+    
+; :add
+;     mvfa
+;     add 
+;     deca 2
+;     mvfa
+;     jsnz :add
+
+ 

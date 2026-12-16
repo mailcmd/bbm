@@ -53,7 +53,7 @@ There are 5 types of instructions:
     > APPLY: operation(machine, reg, operand)
 
 
-### List of instructions of Boboassembler
+### List of Boboassembler instructions
 **nop** (type: :jump)
 > No operation: just do nothing and move the IP to the next instruction.
 
