@@ -24,9 +24,9 @@ There are many circuits to sent instructions to:
   `Add operand to stack and move to ip+1`
  
 - **:pop_push**<br>
-  `Pop from stack count elements, apply operation and add result to stack; 
+  ```Pop from stack count elements, apply operation and add result to stack; 
   the move to ip+1
-  APPLY: operation(poped_value_1, poped_value_2, ..., poped_value_N)`
+  APPLY: operation(poped_value_1, poped_value_2, ..., poped_value_N)```
   
 - **:pop_jump**<br>
   `Pop from stack count elements, apply operation to alter ip
