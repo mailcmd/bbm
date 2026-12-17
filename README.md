@@ -5,18 +5,50 @@ is a very simple Stack Machine made in Elixir lang.
 This project is just for fun, I don't have much more to say about that.
 
 ## TODO
-- [ ] Assembler fully support comment
+- [x] Assembler fully support comment (; and #)
 - [x] Compiling in debug mode respect line numbers on assembler code 
-- [ ] Add compile time constants
+- [x] Add compile time constants
 
-## Boboassembler Instructions
+## BBM internals
 
-### Notes about Instructions
-Every instruction is a keyword alone or a keyword and only one argument. Keywords starting with ":"
-are labels, so they has not a direct bytecode traduction but rather refers to a specific address 
-within the program.
+Exists some elixir structs that are useful to the VM: 
 
-There are many circuits to sent instructions to:
+### Machine it self
+%Machine{
+    program: <seq_of_instructions>,
+    stack: <erlan_list>,
+    memory: <erlang_array>,
+    ip: <integer>,
+    mp: <integer>,
+    r0: <integer>,
+    r1: <integer>,
+    r2: <integer>,
+    r3: <integer>
+}
+
+The machine has an abstraction layer to access stack and memory.
+
+### Instructions
+%Instruction{
+    opcode: <integer>,
+    operand: <integer_and_some_exceptions>
+}
+
+A program is composed of a sequence of this structure.
+
+### Instruction definition
+%InstructionDef{
+    keyword: <string>,
+    opcode: <integer>,
+    circuit: <atom>,
+    count: <integer>,
+    register: <atom>,
+    operation: <fun_ref>
+}
+
+Many of this structs define the instruction set. Every instruction read during running is send to 
+a circuit. These are the circuits defined until now inside the machine:
+
 - **:jump**
   > Do not touch the stack, just move ip `operand` offset
 
@@ -74,6 +106,14 @@ There are many circuits to sent instructions to:
   > the result in register r`operand`.
   > APPLY: `operation(mem_value)`
 
+
+## Boboassembler Instructions
+
+### Notes about Instructions
+Every instruction is a keyword alone or a keyword and only one argument. Keywords starting with ":"
+are labels, so they has not a direct bytecode traduction but rather refers to a specific address 
+within the program. Instructions starting with "@" are considered compile time constants and expanded 
+during compiling.
 
 ### List of Boboassembler instructions
 **nop** (opcode: 0, circuit: :jump)
