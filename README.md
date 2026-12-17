@@ -57,62 +57,61 @@ Each instruction that is read from a program during running, is sent to a circui
 These are the circuits defined until now inside the machine:
 
 - **:jump**
-  > Do not touch the stack, just move ip `operand` offset
+> Do not touch the stack, just move ip `operand` offset
 
 - **:push**
-  > Add operand to stack and move to ip+1
+> Add operand to stack and move to ip+1
  
 - **:pop_push**
-  > Pop from stack count elements, apply operation and add result to stack; 
-  > the move to ip+1
-  > APPLY: `operation(poped_value_1, poped_value_2, ..., poped_value_N)`
+> Pop from stack count elements, apply operation and add result to stack; 
+> the move to ip+1
+> APPLY: `operation(poped_value_1, poped_value_2, ..., poped_value_N)`
   
 - **:pop_jump**
-  > Pop from stack count elements, apply operation to alter ip
-  > APPLY: `operation(ip, [poped_value_1, poped_value_2, ..., poped_value_N], operand)`
+> Pop from stack count elements, apply operation to alter ip
+> APPLY: `operation(ip, [poped_value_1, poped_value_2, ..., poped_value_N], operand)`
   
 - **:read_push**
-  > Read without pop `operand` values of the stack, apply operation to this values and the
-  > count value, and the add the result to the stack
-  > APPLY: `operation([poped_value_1, poped_value_2, ..., poped_value_N], count)`
+> Read without pop `operand` values of the stack, apply operation to this values and the
+> count value, and the add the result to the stack
+> APPLY: `operation([poped_value_1, poped_value_2, ..., poped_value_N], count)`
 
 - **:reg_push**
-  > Read the value stored in register  r`operand` or `register`, apply operation, and push 
-  > the result at the top of the stack
-  > APPLY: `operation(reg_value)`
+> Read the value stored in register  r`operand` or `register`, apply operation, and push 
+> the result at the top of the stack
+> APPLY: `operation(reg_value)`
 
 - **:pop_reg**
-  > Pop from stack <count> elements, apply operation and store result in register
-  > APPLY: `operation([poped_value_1, poped_value_2, ..., poped_value_N])`
+> Pop from stack <count> elements, apply operation and store result in register
+> APPLY: `operation([poped_value_1, poped_value_2, ..., poped_value_N])`
 
 - **:reg**
-  > Apply operation to `register_value` and store result in `register`
-  > APPLY: `operation(register_value, operand)`
+> Apply operation to `register_value` and store result in `register`
+> APPLY: `operation(register_value, operand)`
 
 - **:reg_reg**
-  > Apply operation to `register` value and store result in register `operand`
-  > APPLY: `operation(r1_value)`
+> Apply operation to `register` value and store result in register `operand`
+> APPLY: `operation(r1_value)`
 
 - **:mem_push**
-  > Read `operand` memory element from address pointed by `machine.mp`, apply operantion and push 
-  > at the top of the stack.
-  > APPLY: `operation(mem_value)`
+> Read `operand` memory element from address pointed by `machine.mp`, apply operantion and push 
+> at the top of the stack.
+> APPLY: `operation(mem_value)`
   
 - **:pop_mem**
-  > Pop from stack `operand` elements, apply operation and store result in memory address pointed
-  > by `machine.mp`.
-  > APPLY: `operation([poped_value_1, poped_value_2, ..., poped_value_N])`
+> Pop from stack `operand` elements, apply operation and store result in memory address pointed
+> by `machine.mp`.
+> APPLY: `operation([poped_value_1, poped_value_2, ..., poped_value_N])`
   
 - **:reg_mem**
-  > Apply operation to register r`operand` value and store result in memory address pointed
-  > by `machine.mp`.
-  > APPLY: `operation(reg_value)`
+> Apply operation to register r`operand` value and store result in memory address pointed
+> by `machine.mp`.
+> APPLY: `operation(reg_value)`
 
 - **:mem_reg**
-  > Read memory element from address pointed by `machine.mp`, apply operantion and store 
-  > the result in register r`operand`.
-  > APPLY: `operation(mem_value)`
-
+> Read memory element from address pointed by `machine.mp`, apply operantion and store 
+> the result in register r`operand`.
+> APPLY: `operation(mem_value)`
 
 ## Boboassembler Instructions
 
