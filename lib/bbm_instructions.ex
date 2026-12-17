@@ -7,7 +7,7 @@ end
 
 defmodule BBM.InstructionDef do
   @moduledoc """
-  Types
+  circuits
    - :jump
       Do not touch the stack, just move ip <operand> offset
       
@@ -29,16 +29,21 @@ defmodule BBM.InstructionDef do
       APPLY: operation([poped_value_1, poped_value_2, ..., poped_value_N], count)
    
    - :reg_push
-      Read the value stored in register <reg> and push at the top of the stack
-      APPLY: operation(reg_value, operand)
+      Read the value stored in register  r<operand> or <register>, apply operation, and push 
+      the result at the top of the stack
+      APPLY: operation(reg_value)
 
    - :pop_reg
       Pop from stack <count> elements, apply operation and store result in register
-      APPLY: operation(machine, [poped_value_1, poped_value_2, ..., poped_value_N], reg, operand)
+      APPLY: operation([poped_value_1, poped_value_2, ..., poped_value_N])
 
    - :reg
-      Apply operation and store result in register
-      APPLY: operation(machine, reg, operand)
+      Apply operation to <register_value> and store result in <register>
+      APPLY: operation(register_value, operand)
+
+   - :reg_reg
+      Apply operation to <register> value and store result in register <operand>
+      APPLY: operation(r1_value)
 
    - :mem_push
       Read <operand> memory element from address pointed by machine.mp, apply operantion and push 
@@ -50,15 +55,21 @@ defmodule BBM.InstructionDef do
       by machine.mp.
       APPLY: operation([poped_value_1, poped_value_2, ..., poped_value_N])
       
+   - :reg_mem 
+      Apply operation to register r<operand> value and store result in memory address pointed
+      by machine.mp.
+      APPLY: operation(reg_value)
+   
+   - :mem_reg 
+      Read memory element from address pointed by machine.mp, apply operantion and store 
+      the result in register r<operand>.
+      APPLY: operation(mem_value)
 
-   - :read_jump
-      Not implemented yet
-  
   """
   defstruct [
     :keyword,
     :opcode,
-    type: nil,
+    circuit: nil,
     count: 0,
     register: nil,
     operation: nil
@@ -74,7 +85,7 @@ defmodule BBM.InstructionsSet do
       %InstDef{
         keyword: "nop",
         opcode: 0,
-        type: :jump,
+        circuit: :jump,
         count: 0,
         operation: &BBM.Lib.nxt/2
       },
@@ -83,14 +94,14 @@ defmodule BBM.InstructionsSet do
       %InstDef{
         keyword: "push",
         opcode: 1,
-        type: :push,
+        circuit: :push,
         count: 0,
         operation: nil
       },
       %InstDef{
         keyword: "dup",
         opcode: 2,
-        type: :read_push,
+        circuit: :read_push,
         count: 1,
         operation: &BBM.Lib.dup/2
       },
@@ -99,232 +110,238 @@ defmodule BBM.InstructionsSet do
       %InstDef{
         keyword: "add",
         opcode: 10,
-        type: :pop_push,
+        circuit: :pop_push,
         count: 2,
         operation: &Kernel.+/2
       },
       %InstDef{
         keyword: "sub",
         opcode: 11,
-        type: :pop_push,
+        circuit: :pop_push,
         count: 2,
         operation: &Kernel.-/2
       },
       %InstDef{
         keyword: "mul",
         opcode: 12,
-        type: :pop_push,
+        circuit: :pop_push,
         count: 2,
         operation: &Kernel.*/2
       },
       %InstDef{
         keyword: "div",
         opcode: 13,
-        type: :pop_push,
+        circuit: :pop_push,
         count: 2,
         operation: &Kernel.div/2
       },
       %InstDef{
         keyword: "rem",
         opcode: 14,
-        type: :pop_push,
+        circuit: :pop_push,
         count: 2,
         operation: &Kernel.rem/2
       },
       
       # Moving register --> stack
       %InstDef{
-        keyword: "mvfa",
+        keyword: "mvfr",
         opcode: 30,
-        type: :reg_push,
-        register: :ra,
-        operation: &BBM.Lib.mvfr/2
-      },
-      %InstDef{
-        keyword: "mvfb",
-        opcode: 31,
-        type: :reg_push,
-        register: :rb,
-        operation: &BBM.Lib.mvfr/2
-      },
-      %InstDef{
-        keyword: "mvfc",
-        opcode: 32,
-        type: :reg_push,
-        register: :rc,
-        operation: &BBM.Lib.mvfr/2
-      },
-      %InstDef{
-        keyword: "mvfd",
-        opcode: 33,
-        type: :reg_push,
-        register: :rd,
-        operation: &BBM.Lib.mvfr/2
+        circuit: :reg_push,
+        operation: &BBM.Lib.mvfr/1
       },
 
       # Moving stack --> register
       %InstDef{
-        keyword: "mvta",
+        keyword: "mvtr",
         opcode: 40,
-        type: :pop_reg,
+        circuit: :pop_reg,
         count: 1,
-        register: :ra,
-        operation: &BBM.Lib.mvtr/4
+        operation: &BBM.Lib.mvtr/1
       },
-      %InstDef{
-        keyword: "mvtb",
-        opcode: 41,
-        type: :pop_reg,
-        count: 1,
-        register: :rb,
-        operation: &BBM.Lib.mvtr/4
-      },
-      %InstDef{
-        keyword: "mvtc",
-        opcode: 42,
-        type: :pop_reg,
-        count: 1,
-        register: :rc,
-        operation: &BBM.Lib.mvtr/4
-      },
-      %InstDef{
-        keyword: "mvtd",
-        opcode: 43,
-        type: :pop_reg,
-        count: 1,
-        register: :rd,
-        operation: &BBM.Lib.mvtr/4
-      },
-      
+
       # modificate registers
       %InstDef{
-        keyword: "inca",
+        keyword: "inc0",
         opcode: 50,
-        type: :reg,
-        register: :ra,
-        operation: &BBM.Lib.incr/3
+        circuit: :reg,
+        register: :r0,
+        operation: &BBM.Lib.incr/2
       },
       %InstDef{
-        keyword: "incb",
+        keyword: "inc1",
         opcode: 51,
-        type: :reg,
-        register: :rb,
-        operation: &BBM.Lib.incr/3
+        circuit: :reg,
+        register: :r1,
+        operation: &BBM.Lib.incr/2
       },
       %InstDef{
-        keyword: "incc",
+        keyword: "inc2",
         opcode: 52,
-        type: :reg,
-        register: :rc,
-        operation: &BBM.Lib.incr/3
+        circuit: :reg,
+        register: :r2,
+        operation: &BBM.Lib.incr/2
       },
       %InstDef{
-        keyword: "incd",
+        keyword: "inc3",
         opcode: 53,
-        type: :reg,
-        register: :rd,
-        operation: &BBM.Lib.incr/3
+        circuit: :reg,
+        register: :r3,
+        operation: &BBM.Lib.incr/2
       },
       %InstDef{
-        keyword: "deca",
+        keyword: "dec0",
         opcode: 54,
-        type: :reg,
-        register: :ra,
-        operation: &BBM.Lib.decr/3
+        circuit: :reg,
+        register: :r0,
+        operation: &BBM.Lib.decr/2
       },
       %InstDef{
-        keyword: "decb",
+        keyword: "dec1",
         opcode: 55,
-        type: :reg,
-        register: :rb,
-        operation: &BBM.Lib.decr/3
+        circuit: :reg,
+        register: :r1,
+        operation: &BBM.Lib.decr/2
       },
       %InstDef{
-        keyword: "decc",
+        keyword: "dec2",
         opcode: 56,
-        type: :reg,
-        register: :rc,
-        operation: &BBM.Lib.decr/3
+        circuit: :reg,
+        register: :r2,
+        operation: &BBM.Lib.decr/2
       },
       %InstDef{
-        keyword: "decd",
+        keyword: "dec3",
         opcode: 57,
-        type: :reg,
-        register: :rd,
-        operation: &BBM.Lib.decr/3
+        circuit: :reg,
+        register: :r3,
+        operation: &BBM.Lib.decr/2
       },
       %InstDef{
-        keyword: "stra",
+        keyword: "str0",
         opcode: 58,
-        type: :reg,
-        register: :ra,
-        operation: &BBM.Lib.strr/3
+        circuit: :reg,
+        register: :r0,
+        operation: &BBM.Lib.strr/2
       },
       %InstDef{
-        keyword: "strb",
+        keyword: "str1",
         opcode: 59,
-        type: :reg,
-        register: :rb,
-        operation: &BBM.Lib.strr/3
+        circuit: :reg,
+        register: :r1,
+        operation: &BBM.Lib.strr/2
       },
       %InstDef{
-        keyword: "strc",
+        keyword: "str2",
         opcode: 60,
-        type: :reg,
-        register: :rc,
-        operation: &BBM.Lib.strr/3
+        circuit: :reg,
+        register: :r2,
+        operation: &BBM.Lib.strr/2
       },
       %InstDef{
-        keyword: "strd",
+        keyword: "str3",
         opcode: 61,
-        type: :reg,
-        register: :rd,
-        operation: &BBM.Lib.strr/3
+        circuit: :reg,
+        register: :r3,
+        operation: &BBM.Lib.strr/2
       },
       
-      # memory actions
+      # memory pointer actions
       %InstDef{
-        keyword: "setmp",
+        keyword: "strmp",
         opcode: 62,
-        type: :reg,
+        circuit: :reg,
         register: :mp,
-        operation: &BBM.Lib.strr/3
+        operation: &BBM.Lib.strr/2
       },
       %InstDef{
         keyword: "incmp",
         opcode: 63,
-        type: :reg,
+        circuit: :reg,
         register: :mp,
-        operation: &BBM.Lib.incr/3
+        operation: &BBM.Lib.incr/2
       },
       %InstDef{
         keyword: "decmp",
         opcode: 63,
-        type: :reg,
+        circuit: :reg,
         register: :mp,
-        operation: &BBM.Lib.decr/3
+        operation: &BBM.Lib.decr/2
       },
-      # bulk memory to stack
+      
+      # memory to stack
       %InstDef{
         keyword: "mmts",
         opcode: 70,
-        type: :mem_push,
+        circuit: :mem_push,
         operation: &BBM.Lib.pipe/1
       },
-      # bulk stack to memory
+      # stack to memory
       %InstDef{
         keyword: "stmm",
         opcode: 71,
-        type: :pop_mem,
+        circuit: :pop_mem,
         operation: &BBM.Lib.pipe/1
       },
 
+      # copy register to register 
+      %InstDef{
+        keyword: "rxtmp",
+        opcode: 90,
+        circuit: :reg_reg,
+        register: :mp,
+        operation: &BBM.Lib.pipe/1
+      },
+      %InstDef{
+        keyword: "rxtr0",
+        opcode: 91,
+        circuit: :reg_reg,
+        register: :r0,
+        operation: &BBM.Lib.pipe/1
+      },
+      %InstDef{
+        keyword: "rxtr1",
+        opcode: 92,
+        circuit: :reg_reg,
+        register: :r1,
+        operation: &BBM.Lib.pipe/1
+      },
+      %InstDef{
+        keyword: "rxtr2",
+        opcode: 93,
+        circuit: :reg_reg,
+        register: :r2,
+        operation: &BBM.Lib.pipe/1
+      },
+      %InstDef{
+        keyword: "rxtr3",
+        opcode: 94,
+        circuit: :reg_reg,
+        register: :r3,
+        operation: &BBM.Lib.pipe/1
+      },
+      
+      #register to memory
+      %InstDef{
+        keyword: "rxtmm",
+        opcode: 95,
+        circuit: :reg_mem,
+        operation: &BBM.Lib.pipe/1
+      },
+      
+      #register to memory
+      %InstDef{
+        keyword: "mmtrx",
+        opcode: 96,
+        circuit: :mem_reg,
+        operation: &BBM.Lib.pipe/1
+      },
 
       # jump an offest
       %InstDef{
         keyword: "jump",
         opcode: 100,
-        type: :jump,
+        circuit: :jump,
         count: 0,
         operation: &BBM.Lib.jmp/2
       },
@@ -333,42 +350,42 @@ defmodule BBM.InstructionsSet do
       %InstDef{
         keyword: "jseq",
         opcode: 101,
-        type: :pop_jump,
+        circuit: :pop_jump,
         count: 2,
         operation: &BBM.Lib.jeq/3
       },
       %InstDef{
         keyword: "jsne",
         opcode: 102,
-        type: :pop_jump,
+        circuit: :pop_jump,
         count: 2,
         operation: &BBM.Lib.jne/3
       },
       %InstDef{
         keyword: "jsgt",
         opcode: 103,
-        type: :pop_jump,
+        circuit: :pop_jump,
         count: 2,
         operation: &BBM.Lib.jgt/3
       },
       %InstDef{
         keyword: "jsge",
         opcode: 104,
-        type: :pop_jump,
+        circuit: :pop_jump,
         count: 2,
         operation: &BBM.Lib.jge/3
       },
       %InstDef{
         keyword: "jslt",
         opcode: 105,
-        type: :pop_jump,
+        circuit: :pop_jump,
         count: 2,
         operation: &BBM.Lib.jlt/3
       },
       %InstDef{
         keyword: "jsle",
         opcode: 106,
-        type: :pop_jump,
+        circuit: :pop_jump,
         count: 2,
         operation: &BBM.Lib.jle/3
       },
@@ -377,14 +394,14 @@ defmodule BBM.InstructionsSet do
       %InstDef{
         keyword: "jsez",
         opcode: 107,
-        type: :pop_jump,
+        circuit: :pop_jump,
         count: 1,
         operation: &BBM.Lib.jez/3
       },
       %InstDef{
         keyword: "jsnz",
         opcode: 108,
-        type: :pop_jump,
+        circuit: :pop_jump,
         count: 1,
         operation: &BBM.Lib.jnz/3
       },
@@ -393,28 +410,28 @@ defmodule BBM.InstructionsSet do
       %InstDef{
         keyword: "skeq",
         opcode: 201,
-        type: :pop_jump,
+        circuit: :pop_jump,
         count: 1,
         operation: &BBM.Lib.skeq/3
       },
       %InstDef{
         keyword: "skne",
         opcode: 202,
-        type: :pop_jump,
+        circuit: :pop_jump,
         count: 1,
         operation: &BBM.Lib.skne/3
       },
       %InstDef{
         keyword: "skgt",
         opcode: 203,
-        type: :pop_jump,
+        circuit: :pop_jump,
         count: 1,
         operation: &BBM.Lib.skgt/3
       },
       %InstDef{
         keyword: "skge",
         opcode: 204,
-        type: :pop_jump,
+        circuit: :pop_jump,
         count: 1,
         operation: &BBM.Lib.skge/3
         
@@ -422,14 +439,14 @@ defmodule BBM.InstructionsSet do
       %InstDef{
         keyword: "sklt",
         opcode: 205,
-        type: :pop_jump,
+        circuit: :pop_jump,
         count: 1,
         operation: &BBM.Lib.sklt/3
       },
       %InstDef{
         keyword: "skle",
         opcode: 206,
-        type: :pop_jump,
+        circuit: :pop_jump,
         count: 1,
         operation: &BBM.Lib.skle/3
       },

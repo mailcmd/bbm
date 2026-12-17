@@ -49,27 +49,15 @@ defmodule BBM.Lib do
 
   def dup(lst, c), do: Enum.take(lst, c)
   
-  def mvfr(rv, _op), do: rv
+  def mvfr(rv), do: rv
 
-  def mvtr(_machine, [a], _reg, _op), do: a
+  def mvtr([a]), do: a
 
-  def incr(reg, machine, nil) do
-    %{^reg => rv} = machine
-    rv + 1 
-  end
-  def incr(reg, machine, op) do
-    %{^reg => rv} = machine
-    rv + op 
-  end
+  def incr(rv, nil), do: rv + 1 
+  def incr(rv, op), do: rv + op 
    
-  def decr(reg, machine, nil) do
-    %{^reg => rv} = machine
-    rv - 1 
-  end
-  def decr(reg, machine, op) do
-    %{^reg => rv} = machine
-    rv - op 
-  end
+  def decr(rv, nil), do: rv - 1 
+  def decr(rv, op), do: rv - op 
   
-  def strr(_reg, _machine, op), do: op
+  def strr(_rv, op), do: op
 end

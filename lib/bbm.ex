@@ -10,6 +10,7 @@ defmodule BBM do
     |> Enum.map(fn %{keyword: keyword} = inst -> {keyword, inst} end)
     |> Enum.into(%{})
   
+
   ################################################################################################
   ## Compile
   ################################################################################################
@@ -66,7 +67,8 @@ defmodule BBM do
                 
               true ->
                 raise Machine.CompileError.InvalidOperand,
-                      message: "Invalid operand in:\n\tline #{idx+1} -> #{kw} #{op}"
+                      message: "Invalid operand in:\n\t#{kw} #{op}",
+                      line: debug && (idx + 1) || nil
             end
         end,
         idx
@@ -104,11 +106,11 @@ defmodule BBM do
     opts[:debug] == true && bt != 0 &&
       IO.puts("#{inst.keyword} #{op}")
       
-    machine = run_instruc(@insts_by_opcode[bt], op, machine)
+    machine = send_to_circuit(@insts_by_opcode[bt], op, machine)
     
     opts[:debug] == true && bt != 0 &&
       IO.puts("  STACK: #{inspect Enum.reverse(machine.stack), charlists: :as_lists}" <>
-              "- REGS [#{machine.ra} #{machine.rb} #{machine.rc} #{machine.rd}]"
+              "- REGS [#{machine.r0} #{machine.r1} #{machine.r2} #{machine.r3} | mp: #{machine.mp}]"
       )
     
     run(machine, opts)
@@ -121,62 +123,88 @@ defmodule BBM do
   ################################################################################################
   ## Run instruct
   ################################################################################################
-  def run_instruc(%{type: :jump} = inst, op, %{stack: stack, ip: ip} = machine) do
+  def send_to_circuit(%{circuit: :jump} = inst, op, %{stack: stack, ip: ip} = machine) do
     %{operation: fun} = inst
     %{machine | ip: apply(fun, [ip, op]), stack: stack}
   end
     
-  def run_instruc(%{type: :push}, op, %{stack: stack, ip: ip} = machine) do
+  def send_to_circuit(%{circuit: :push}, op, %{stack: stack, ip: ip} = machine) do
     %{machine | ip: ip + 1, stack: [op | stack]}
   end
 
-  def run_instruc(%{type: :pop_push} = inst, _op, %{stack: stack, ip: ip} = machine) do
+  def send_to_circuit(%{circuit: :pop_push} = inst, _op, %{stack: stack, ip: ip} = machine) do
     %{operation: fun, count: pop_c} = inst
     {poped, stack} = pop(stack, pop_c)
     %{machine | ip: ip + 1, stack: push(stack, apply(fun, poped))}
   end
     
-  def run_instruc(%{type: :pop_jump} = inst, op, %{stack: stack, ip: ip} = machine) do
+  def send_to_circuit(%{circuit: :pop_jump} = inst, op, %{stack: stack, ip: ip} = machine) do
     %{operation: fun, count: pop_c} = inst
     {poped, stack} = pop(stack, pop_c)
     %{machine | ip: apply(fun, [ip, poped, op]), stack: stack}
   end
     
-  def run_instruc(%{type: :read_push} = inst, op, %{stack: stack, ip: ip} = machine) do
+  def send_to_circuit(%{circuit: :read_push} = inst, op, %{stack: stack, ip: ip} = machine) do
     %{operation: fun, count: pop_c} = inst
     {poped, stack} = pop(stack, (op || 0) + 1)
     stack = (Enum.reverse(poped) ++ stack)
     %{machine | ip: ip + 1, stack: push(stack, apply(fun, [poped, pop_c]))}
   end
 
-  def run_instruc(%{type: :reg_push} = inst, op, %{stack: stack, ip: ip} = machine) do
+  def send_to_circuit(%{circuit: :reg_push} = inst, op, %{stack: stack, ip: ip} = machine) do
     %{operation: fun, register: reg} = inst
-    %{machine | ip: ip + 1, stack: push(stack, apply(fun, [Map.get(machine, reg), op]))}
+    reg = op && String.to_atom("r#{op}") || reg
+    %{machine | ip: ip + 1, stack: push(stack, apply(fun, [Map.get(machine, reg)]))}
   end
 
-  def run_instruc(%{type: :pop_reg} = inst, op, %{stack: stack, ip: ip} = machine) do
+  def send_to_circuit(%{circuit: :pop_reg} = inst, op, %{stack: stack, ip: ip} = machine) do
     %{operation: fun, count: pop_c, register: reg} = inst
     {poped, stack} = pop(stack, pop_c)
+    reg = op && String.to_atom("r#{op}") || reg
     machine
     |> Map.put(:ip, ip + 1)
     |> Map.put(:stack, stack)
-    |> Map.put(reg, apply(fun, [machine, poped, reg, op]))
+    |> Map.put(reg, apply(fun, [poped]))
   end
 
-  def run_instruc(%{type: :reg} = inst, op, %{ip: ip} = machine) do
+  def send_to_circuit(%{circuit: :reg} = inst, op, %{ip: ip} = machine) do
     %{operation: fun, register: reg} = inst
     machine
     |> Map.put(:ip, ip + 1)
-    |> Map.put(reg, apply(fun, [reg, machine, op]))
+    |> Map.put(reg, apply(fun, [Map.get(machine, reg), op]))
   end
 
-  def run_instruc(%{type: :mem_push} = inst, op, %{stack: stack, ip: ip, mp: mp} = machine) do
+  def send_to_circuit(%{circuit: :reg_reg} = inst, op, %{ip: ip} = machine) do
+    %{operation: fun, register: r_to} = inst
+    r_from = String.to_atom("r#{op}")
+    machine
+    |> Map.put(:ip, ip + 1)
+    |> Map.put(r_to, apply(fun, [Map.get(machine, r_from)]))
+  end
+
+  def send_to_circuit(%{circuit: :reg_mem} = inst, op, %{ip: ip, mp: mp} = machine) do
+    %{operation: fun} = inst
+    r_from = String.to_atom("r#{op}")
+    machine
+    |> Map.put(:ip, ip + 1)
+    |> Machine.mem_set(mp, apply(fun, [Map.get(machine, r_from)]))
+  end
+
+  def send_to_circuit(%{circuit: :mem_reg} = inst, op, %{ip: ip, mp: mp} = machine) do
+    %{operation: fun} = inst
+    r_to = String.to_atom("r#{op}")
+    machine
+    |> Map.put(:ip, ip + 1)
+    |> Map.put(r_to, apply(fun, [Machine.mem_get(machine, mp, 1)]))
+  end
+
+  def send_to_circuit(%{circuit: :mem_push} = inst, op, %{stack: stack, ip: ip, mp: mp} = machine) do
     %{operation: fun} = inst
     mem = Machine.mem_get(machine, mp, (op || 1))
     %{machine | ip: ip + 1, stack: push(stack, apply(fun, mem))}
   end
 
-  def run_instruc(%{type: :pop_mem} = inst, op, %{stack: stack, ip: ip, mp: mp} = machine) do
+  def send_to_circuit(%{circuit: :pop_mem} = inst, op, %{stack: stack, ip: ip, mp: mp} = machine) do
     %{operation: fun} = inst
     {poped, stack} = pop(stack, (op || 1))
     machine
@@ -185,13 +213,6 @@ defmodule BBM do
     |> Machine.mem_set(mp, apply(fun, [Enum.reverse(poped)]))
   end
   
-
-  # def run_instruc(%{type: :read_jump} = inst, op, %{stack: stack, ip: ip} = machine) do
-  #   %{operation: fun, count: pop_c} = inst
-  #   {poped, stack} = pop(stack, op + 1)
-  #   stack = (Enum.reverse(poped) ++ stack)
-  #   {apply(fun, [ip, poped, op]), stack}
-  # end
 
   ################################################################################################
   ## Privates

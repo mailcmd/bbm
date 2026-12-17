@@ -1,14 +1,24 @@
 
-stra 1
+str0 5
+rxtmp 0
 :loop
-    mvfa
-    inca 
-    mvfa
-    skgt 5
+    rxtmm 0
+    dec0 
+    incmp
+    mvfr 0
+    sklt 0
     jump :loop
 
-setmp 0
-stmm 
+; stra 1
+; :loop
+;     mvfa
+;     inca 
+;     mvfa
+;     skgt 5
+;     jump :loop
+
+; setmp 0
+; stmm 
 
 
 
