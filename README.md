@@ -49,9 +49,11 @@ A program is composed of a sequence of these structures.
     operation: <fun_ref>
 }
 ```
-A set of this structure define the instruction set. Each instruction that is read from a program 
-during running, is sent to a circuit. 
+A set of this structure define the instruction set. 
 
+### Circuits
+
+Each instruction that is read from a program during running, is sent to a circuit. 
 These are the circuits defined until now inside the machine:
 
 - **:jump**
