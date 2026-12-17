@@ -85,7 +85,7 @@ defmodule BBM.InstructionsSet do
       
       # Moving register --> stack
       %InstDef{
-        keyword: "mvfr",
+        keyword: "mvfrx",
         opcode: 30,
         circuit: :reg_push,
         operation: &BBM.Lib.mvfr/1
@@ -93,7 +93,7 @@ defmodule BBM.InstructionsSet do
 
       # Moving stack --> register
       %InstDef{
-        keyword: "mvtr",
+        keyword: "mvtrx",
         opcode: 40,
         circuit: :pop_reg,
         count: 1,
@@ -102,56 +102,56 @@ defmodule BBM.InstructionsSet do
 
       # modificate registers
       %InstDef{
-        keyword: "inc0",
+        keyword: "incr0",
         opcode: 50,
         circuit: :reg,
         register: :r0,
         operation: &BBM.Lib.incr/2
       },
       %InstDef{
-        keyword: "inc1",
+        keyword: "incr1",
         opcode: 51,
         circuit: :reg,
         register: :r1,
         operation: &BBM.Lib.incr/2
       },
       %InstDef{
-        keyword: "inc2",
+        keyword: "incr2",
         opcode: 52,
         circuit: :reg,
         register: :r2,
         operation: &BBM.Lib.incr/2
       },
       %InstDef{
-        keyword: "inc3",
+        keyword: "incr3",
         opcode: 53,
         circuit: :reg,
         register: :r3,
         operation: &BBM.Lib.incr/2
       },
       %InstDef{
-        keyword: "dec0",
+        keyword: "decr0",
         opcode: 54,
         circuit: :reg,
         register: :r0,
         operation: &BBM.Lib.decr/2
       },
       %InstDef{
-        keyword: "dec1",
+        keyword: "decr1",
         opcode: 55,
         circuit: :reg,
         register: :r1,
         operation: &BBM.Lib.decr/2
       },
       %InstDef{
-        keyword: "dec2",
+        keyword: "decr2",
         opcode: 56,
         circuit: :reg,
         register: :r2,
         operation: &BBM.Lib.decr/2
       },
       %InstDef{
-        keyword: "dec3",
+        keyword: "decr3",
         opcode: 57,
         circuit: :reg,
         register: :r3,
@@ -203,7 +203,7 @@ defmodule BBM.InstructionsSet do
       },
       %InstDef{
         keyword: "decmp",
-        opcode: 63,
+        opcode: 64,
         circuit: :reg,
         register: :mp,
         operation: &BBM.Lib.decr/2

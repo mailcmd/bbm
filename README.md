@@ -8,6 +8,9 @@ This project is just for fun, I don't have much more to say about that.
 - [x] Assembler fully support comment (; and #)
 - [x] Compiling in debug mode respect line numbers on assembler code 
 - [x] Add compile time constants
+- [ ] mmts/stmm analogs but taking count from stack or register
+- [ ] Operand accept compile time math equation as 1 + 5 or @N + 5
+- [ ] Add mpts (mp to stack)?
 
 ## BBM internals
 
@@ -284,4 +287,5 @@ MEMORY:
 **skle** (opcode: 206, circuit: :pop_jump)
 > Pop 1 value from the top of the stack, compare if it is lesser or equal than `value`, if it is true 
 > skip the next instruction and follow with the next below.
+
 

@@ -32,6 +32,7 @@ defmodule BBM do
     Enum.each(instructions, fn {inst, idx} ->
       case inst |> String.trim() |> String.split(" ") do
         [":" <> kw] -> store(":" <> kw, idx)
+        ["@" <> kw, val] -> store("@" <> kw, String.to_integer(val))
         _ -> :ok
       end
     end)
@@ -41,6 +42,8 @@ defmodule BBM do
       {
         case inst |> String.trim() |> String.split(~r/[\t ]+/) do
           [":" <> _] ->
+            %Inst{opcode: @insts_by_keyword["nop"].opcode}
+          ["@" <> _, _] ->
             %Inst{opcode: @insts_by_keyword["nop"].opcode}
           [""]->
             %Inst{opcode: @insts_by_keyword["nop"].opcode}
@@ -62,8 +65,11 @@ defmodule BBM do
               is_string_integer(op) ->
                 %Inst{opcode: @insts_by_keyword[kw].opcode, operand: String.to_integer(op)}
                 
-              is_integer(recover(op)) ->
+              match?(":"<>_, op) and is_integer(recover(op)) ->
                 %Inst{opcode: @insts_by_keyword[kw].opcode, operand: recover(op) - idx}
+                
+              match?("@"<>_, op) and recover(op) ->
+                %Inst{opcode: @insts_by_keyword[kw].opcode, operand: recover(op)}
                 
               true ->
                 raise Machine.CompileError.InvalidOperand,
@@ -201,7 +207,7 @@ defmodule BBM do
   def send_to_circuit(%{circuit: :mem_push} = inst, op, %{stack: stack, ip: ip, mp: mp} = machine) do
     %{operation: fun} = inst
     mem = Machine.mem_get(machine, mp, (op || 1))
-    %{machine | ip: ip + 1, stack: push(stack, apply(fun, mem))}
+    %{machine | ip: ip + 1, stack: push(stack, apply(fun, [mem]))}
   end
 
   def send_to_circuit(%{circuit: :pop_mem} = inst, op, %{stack: stack, ip: ip, mp: mp} = machine) do

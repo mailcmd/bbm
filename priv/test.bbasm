@@ -1,47 +1,25 @@
 
-str0 5
-rxtmp 0
-:loop
+@N 4
+
+; at start it is not needed to set mp because all register are init wiht zero
+; I do it anyway just for if this changes in the future
+strmp 0
+
+str0 1
+:loop1
     rxtmm 0
-    dec0 
+    incr0 
     incmp
-    mvfr 0
-    sklt 0
-    jump :loop
+    mvfrx 0
+    skgt @N
+    jump :loop1
 
-; stra 1
-; :loop
-;     mvfa
-;     inca 
-;     mvfa
-;     skgt 5
-;     jump :loop
-
-; setmp 0
-; stmm 
-
-
-
-; stra 7
-; mvfa 
-; :loop
-;     push 2
-;     rem 
-;     jsnz :skip
-;     mvfa
-;     deca 2
-;     jump :add
-    
-; :skip
-;     deca 
-;     mvfa 
-;     jump :loop
-    
-; :add
-;     mvfa
-;     add 
-;     deca 2
-;     mvfa
-;     jsnz :add
-
- 
+strmp 0
+str0 1
+:loop2
+    mmts 
+    incr0 
+    incmp
+    mvfrx 0
+    skgt @N
+    jump :loop2
