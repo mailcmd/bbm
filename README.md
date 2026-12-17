@@ -14,6 +14,7 @@ This project is just for fun, I don't have much more to say about that.
 Exists some elixir structs that are useful to the VM: 
 
 ### Machine it self
+```elixir
 %Machine{
     program: <seq_of_instructions>,
     stack: <erlan_list>,
@@ -25,18 +26,20 @@ Exists some elixir structs that are useful to the VM:
     r2: <integer>,
     r3: <integer>
 }
-
+```
 The machine has an abstraction layer to access stack and memory.
 
 ### Instructions
+```elixir
 %Instruction{
     opcode: <integer>,
     operand: <integer_and_some_exceptions>
 }
-
+```
 A program is composed of a sequence of this structure.
 
 ### Instruction definition
+```elixir
 %InstructionDef{
     keyword: <string>,
     opcode: <integer>,
@@ -45,7 +48,7 @@ A program is composed of a sequence of this structure.
     register: <atom>,
     operation: <fun_ref>
 }
-
+```
 Many of this structs define the instruction set. Every instruction read during running is send to 
 a circuit. These are the circuits defined until now inside the machine:
 
