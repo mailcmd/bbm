@@ -64,20 +64,156 @@ There are many circuits to sent instructions to:
   > by `machine.mp`.
   > APPLY: `operation([poped_value_1, poped_value_2, ..., poped_value_N])`
   
-- **:reg_mem **
+- **:reg_mem**
   > Apply operation to register r`operand` value and store result in memory address pointed
   > by `machine.mp`.
   > APPLY: `operation(reg_value)`
 
-- **:mem_reg **
+- **:mem_reg**
   > Read memory element from address pointed by `machine.mp`, apply operantion and store 
   > the result in register r`operand`.
   > APPLY: `operation(mem_value)`
 
 
-
-
 ### List of Boboassembler instructions
+- **nop** (opcode: 0, circuit: :jump)
+> No operation: just do nothing and move the IP to the next instruction.
+
+- **push** (opcode: 1, circuit: :push)
+> Push `value` to the stack.
+
+- **dup** (opcode: 2, circuit: :read_push)
+> Read the value in the possition `offset` of the stack (starting from the top) and push to the top
+> of the stack.
+
+- **add** (opcode: 10, circuit: :pop_push)
+> Pop 2 values from the top of the stack and add them; then push the result to the top of the stack.
+
+- **sub** (opcode: 11, circuit: :pop_push)
+> Pop 2 values from the top of the stack and subtract them; then push the result to the top of the
+> stack.
+
+- **mul** (opcode: 12, circuit: :pop_push)
+> Pop 2 values from the top of the stack and multiply them; then push the result to the top of the
+> stack.
+
+- **div** (opcode: 13, circuit: :pop_push)
+> Pop 2 values from the top of the stack and divide them; then push the result to the top of the
+> stack.
+
+- **rem** (opcode: 14, circuit: :pop_push)
+> Pop 2 values from the top of the stack and calculate the remain of dividing them; then push the 
+> result to the top of the stack.
+
+- **mvfr** (opcode: 30, circuit: :reg_push)
+> Move from the register r`operand` to the top of the stack.
+
+- **mvtr** (opcode: 40, circuit: :pop_reg)
+> Move from stack to the register r`operand`.
+
+- **incr0, incr1, incr2, incr3** (opcode: 50, 51, 52, 53, circuit: :reg)
+> Increment in `operand` count the corresponding register (if no operand increment 1).
+
+- **decr0, decr1, decr2, decr3** (opcode: 54, 55, 56, 57, circuit: :reg)
+> Decrement in `operand` count the corresponding register (if no operand decrement 1).
+
+- **strr0, strr1, strr2, strr3** (opcode: 58, 59, 60, 61, circuit: :reg)
+> Store literal `operand` in the corresponding register.
+
+- **strmp** (opcode: 62, circuit: :reg)
+> Store literal `operand` in the memory pointer.
+
+- **incmp** (opcode: 63, circuit: :reg)
+> Increment in `operand` count the memory pointer (if no operand increment 1).
+
+- **decmp** (opcode: 63, circuit: :reg)
+> Decrement in `operand` count the memory pointer (if no operand decrement 1).
+
+- **mmts** (opcode: 70, circuit: :mem_push)
+> Push to the top of the stack the value in memory pointed by memory pointer. If no `operand` is 
+> passed, push only 1 value, if `operand` is passed, push `operand` values from the memory pointer.
+```
+MEMORY:
+ MEMVAL-0, MEMVAL-1, ..., MEMVAL-N 
+ |         |              |
+ MP        MP+1           MP+N
+ 
+STACK: 
+ bottom-> [MEMVAL-0, MEMVAL-1,..., MEMVAL-N] <-top
+```
+> The philosofy is last read, last pushed. This instruction does not change memory pointer value. 
+
+- **stmm** (opcode: 71, circuit: :pop_mem)
+
+
+- **rxtmp** (opcode: 90, circuit: :reg_reg)
+  > 
+- **rxtr0** (opcode: 91, circuit: :reg_reg)
+  > 
+- **rxtr1** (opcode: 92, circuit: :reg_reg)
+  > 
+- **rxtr2** (opcode: 93, circuit: :reg_reg)
+  > 
+- **rxtr3** (opcode: 94, circuit: :reg_reg)
+  > 
+- **rxtmm** (opcode: 95, circuit: :reg_mem)
+  > 
+- **mmtrx** (opcode: 96, circuit: :mem_reg)
+  > 
+- **jump** (opcode: 100, circuit: :jump)
+  > 
+- **jseq** (opcode: 101, circuit: :pop_jump)
+  >
+- **jsne** (opcode: 102, circuit: :pop_jump)
+  >
+- **jsgt** (opcode: 103, circuit: :pop_jump)
+  >
+- **jsge** (opcode: 104, circuit: :pop_jump)
+  >
+- **jslt** (opcode: 105, circuit: :pop_jump)
+  >
+- **jsle** (opcode: 106, circuit: :pop_jump)
+  >
+- **jsez** (opcode: 107, circuit: :pop_jump)
+  > 
+- **jsnz** (opcode: 108, circuit: :pop_jump)
+  > 
+- **skeq** (opcode: 201, circuit: :pop_jump)
+  > 
+- **skne** (opcode: 202, circuit: :pop_jump)
+  > 
+- **skgt** (opcode: 203, circuit: :pop_jump)
+  > 
+- **skge** (opcode: 204, circuit: :pop_jump)
+  > 
+- **sklt** (opcode: 205, circuit: :pop_jump)
+  > 
+- **skle** (opcode: 206, circuit: :pop_jump)
+  > 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 **nop** (type: :jump)
 > No operation: just do nothing and move the IP to the next instruction.
 
@@ -99,7 +235,6 @@ There are many circuits to sent instructions to:
 > Pop 2 values from the top of the stack and multiply them; then push the result to the top of the
 > stack.
 
-**div** (type: :pop_push)
 > Pop 2 values from the top of the stack and divide them; then push the result to the top of the
 > stack.
 
