@@ -156,176 +156,86 @@ MEMORY:
  |           |      |
  MP         MP+N-1  MP+N
 ```
+> This instruction does not change memory pointer value. 
 
 **rxtmp** (opcode: 90, circuit: :reg_reg)
-  > 
+> Copy the value of register r<operand> to the memory pointer.
+  
 **rxtr0** (opcode: 91, circuit: :reg_reg)
-  > 
+> Copy the value of register r<operand> to the register r0.
+
 **rxtr1** (opcode: 92, circuit: :reg_reg)
-  > 
+> Copy the value of register r<operand> to the register r1.
+
 **rxtr2** (opcode: 93, circuit: :reg_reg)
-  > 
+> Copy the value of register r<operand> to the register r2.
+
 **rxtr3** (opcode: 94, circuit: :reg_reg)
-  > 
+> Copy the value of register r<operand> to the register r3.
+
 **rxtmm** (opcode: 95, circuit: :reg_mem)
-  > 
+> Write the value of register r<operand> to the memory address pointed by memory pointer.
+
 **mmtrx** (opcode: 96, circuit: :mem_reg)
-  > 
+> Copy the value in memory pointed by memory pointer to the register r<operand>.
+
 **jump** (opcode: 100, circuit: :jump)
-  > 
-**jseq** (opcode: 101, circuit: :pop_jump)
-  >
-**jsne** (opcode: 102, circuit: :pop_jump)
-  >
-**jsgt** (opcode: 103, circuit: :pop_jump)
-  >
-**jsge** (opcode: 104, circuit: :pop_jump)
-  >
-**jslt** (opcode: 105, circuit: :pop_jump)
-  >
-**jsle** (opcode: 106, circuit: :pop_jump)
-  >
-**jsez** (opcode: 107, circuit: :pop_jump)
-  > 
-**jsnz** (opcode: 108, circuit: :pop_jump)
-  > 
-**skeq** (opcode: 201, circuit: :pop_jump)
-  > 
-**skne** (opcode: 202, circuit: :pop_jump)
-  > 
-**skgt** (opcode: 203, circuit: :pop_jump)
-  > 
-**skge** (opcode: 204, circuit: :pop_jump)
-  > 
-**sklt** (opcode: 205, circuit: :pop_jump)
-  > 
-**skle** (opcode: 206, circuit: :pop_jump)
-  > 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-**nop** (type: :jump)
-> No operation: just do nothing and move the IP to the next instruction.
-
-**push `value`** (type: :push)
-> Push `value` to the stack.
-
-**dup `offset`** (type: :read_push)
-> Read the value in the possition `offset` of the stack (starting from the top) and push to the top
-> of the stack.
-
-**add** (type: :pop_push)
-> Pop 2 values from the top of the stack and add them; then push the result to the top of the stack.
-
-**sub** (type: :pop_push)
-> Pop 2 values from the top of the stack and subtract them; then push the result to the top of the
-> stack.
-
-**mul** (type: :pop_push)
-> Pop 2 values from the top of the stack and multiply them; then push the result to the top of the
-> stack.
-
-> Pop 2 values from the top of the stack and divide them; then push the result to the top of the
-> stack.
-
-**rem** (type: :pop_push)
-> Pop 2 values from the top of the stack and calculate the remain of dividing them; then push the 
-> result to the top of the stack.
-
-**jump `offset`** (type: :jump)
 > Move the IP to the `current position` + `offset`. 
-> Instead of an integer value `offset` can be a label with the form :<lable>. 
+> Instead of an integer value, `offset` can be a label with the form :<lable>. 
 
-**jsez `offset`** (type: :pop_jump)
-> Pop 1 values from the top of the stack, compare if it is equal to zero, and if it is true move the IP 
-> to `current position` + `offset`.
-
-**jsnz `offset`** (type: :pop_jump)
-> Pop 1 value from the top of the stack, compare if it is not equal to zero, and if it is true move the IP 
-> to `current position` + `offset`.
-
-**jseq `offset`** (type: :pop_jump)
+**jseq** (opcode: 101, circuit: :pop_jump)
 > Pop 2 values from the top of the stack, compare if they are equals, and if it is true move the IP 
 > to `current position` + `offset`.
 
-**jsne `offset`** (type: :pop_jump)
+**jsne** (opcode: 102, circuit: :pop_jump)
 > Pop 2 values from the top of the stack, compare if they are not equals, and if it is true move the IP 
 > to `current position` + `offset`.
 
-**jsgt `offset`** (type: :pop_jump)
+**jsgt** (opcode: 103, circuit: :pop_jump)
 > Pop 2 values from the top of the stack, compare if the first is greater than the second, 
 > and if it is true move the IP to `current position` + `offset`.
 
-**jsge `offset`** (type: :pop_jump)
+**jsge** (opcode: 104, circuit: :pop_jump)
 > Pop 2 values from the top of the stack, compare if the first is greater or equal than the second, 
 > and if it is true move the IP to `current position` + `offset`.
 
-**jslt `offset`** (type: :pop_jump)
+**jslt** (opcode: 105, circuit: :pop_jump)
 > Pop 2 values from the top of the stack, compare if the first is lesser than the second, 
 > and if it is true move the IP to `current position` + `offset`.
 
-**jsle `offset`** (type: :pop_jump)
-> Pop 2 values from the top of the stack, compare ifthe first is lesser or equal than the second, 
+**jsle** (opcode: 106, circuit: :pop_jump)
+> Pop 2 values from the top of the stack, compare if the first is lesser or equal than the second, 
 > and if it is true move the IP to `current position` + `offset`.
 
-**skeq `value`** (type: :pop_jump)
+**jsez** (opcode: 107, circuit: :pop_jump)
+> Pop 1 values from the top of the stack, compare if it is equal to zero, and if it is true move the IP 
+> to `current position` + `offset`.
+
+**jsnz** (opcode: 108, circuit: :pop_jump)
+> Pop 1 value from the top of the stack, compare if it is not equal to zero, and if it is true move the IP 
+> to `current position` + `offset`.
+
+**skeq** (opcode: 201, circuit: :pop_jump)
 > Pop 1 value from the top of the stack, compare if it is equal to `value`, and if it is true
 > skip the next instruction and follow with the next below.
 
-**skne `value`** (type: :pop_jump)
+**skne** (opcode: 202, circuit: :pop_jump)
 > Pop 1 value from the top of the stack, compare if it is not equal to `value`, and if it is true 
 > skip the next instruction and follow with the next below.
 
-**skgt `value`** (type: :pop_jump)
+**skgt** (opcode: 203, circuit: :pop_jump)
 > Pop 1 value from the top of the stack, compare if it is greater than `value`, if it is true 
 > skip the next instruction and follow with the next below.
 
-**skge `value`** (type: :pop_jump)
+**skge** (opcode: 204, circuit: :pop_jump)
 > Pop 1 value from the top of the stack, compare if it is greater or equal than `value`, if it is true 
 > skip the next instruction and follow with the next below.
 
-**sklt `value`** (type: :pop_jump)
+**sklt** (opcode: 205, circuit: :pop_jump)
 > Pop 1 value from the top of the stack, compare if it is lesser than `value`, if it is true 
 > skip the next instruction and follow with the next below.
 
-**skle `value`** (type: :pop_jump)
+**skle** (opcode: 206, circuit: :pop_jump)
 > Pop 1 value from the top of the stack, compare if it is lesser or equal than `value`, if it is true 
 > skip the next instruction and follow with the next below.
-
-**mvta** / **mvtb** / **mvtc** / **mvtd** (move to register `x`)
-> Move from stack to the corresponding register.
-
-**mvfa** / **mvfb** / **mvfc** / **mvfd** (move from register `x`)
-> Move from the corresponding register to the top of the stack.
-
-**inca** / **incb** / **incc** / **incd**
-> Increment in `operand` count the corresponding register (if no operand increment 1).
-
-**deca** / **decb** / **decc** / **decd**
-> Decrement in `operand` count the corresponding register (if no operand decrement 1).
-
-**stra** / **strb** / **strc** / **strd**
-> Store `operand` in the corresponding register.
-
 
