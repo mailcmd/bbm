@@ -19,57 +19,58 @@ within the program.
 There are many circuits to sent instructions to:
 - **:jump**<br>
   `Do not touch the stack, just move ip <operand> offset`  
-- :push
-  Add operand to stack and move to ip+1
+
+- **:push**<br>
+  `Add operand to stack and move to ip+1`
  
-- :pop_push
-  Pop from stack count elements, apply operation and add result to stack; 
+- **:pop_push**<br>
+  `Pop from stack count elements, apply operation and add result to stack; 
   the move to ip+1
-  APPLY: operation(poped_value_1, poped_value_2, ..., poped_value_N)
+  APPLY: operation(poped_value_1, poped_value_2, ..., poped_value_N)`
   
-- :pop_jump
-  Pop from stack count elements, apply operation to alter ip
+- **:pop_jump**<br>
+  `Pop from stack count elements, apply operation to alter ip
   APPLY: operation(ip, [poped_value_1, poped_value_2, ..., poped_value_N], operand)
   
-- :read_push
-  Read without pop <operand> values of the stack, apply operation to this values and the
+- **:read_push**<br>
+  `Read without pop <operand> values of the stack, apply operation to this values and the
   count value, and the add the result to the stack
   APPLY: operation([poped_value_1, poped_value_2, ..., poped_value_N], count)
 
-- :reg_push
-  Read the value stored in register  r<operand> or <register>, apply operation, and push 
+- **:reg_push**<br>
+  `Read the value stored in register  r<operand> or <register>, apply operation, and push 
   the result at the top of the stack
   APPLY: operation(reg_value)
 
-- :pop_reg
-  Pop from stack <count> elements, apply operation and store result in register
+- **:pop_reg**<br>
+  `Pop from stack <count> elements, apply operation and store result in register
   APPLY: operation([poped_value_1, poped_value_2, ..., poped_value_N])
 
-- :reg
-  Apply operation to <register_value> and store result in <register>
+- **:reg**<br>
+  `Apply operation to <register_value> and store result in <register>
   APPLY: operation(register_value, operand)
 
-- :reg_reg
-  Apply operation to <register> value and store result in register <operand>
+- **:reg_reg**<br>
+  `Apply operation to <register> value and store result in register <operand>
   APPLY: operation(r1_value)
 
-- :mem_push
-  Read <operand> memory element from address pointed by machine.mp, apply operantion and push 
+- **:mem_push**<br>
+  `Read <operand> memory element from address pointed by machine.mp, apply operantion and push 
   at the top of the stack.
   APPLY: operation(mem_value)
   
-- :pop_mem
-  Pop from stack <operand> elements, apply operation and store result in memory address pointed
+- **:pop_mem**<br>
+  `Pop from stack <operand> elements, apply operation and store result in memory address pointed
   by machine.mp.
   APPLY: operation([poped_value_1, poped_value_2, ..., poped_value_N])
   
-- :reg_mem 
-  Apply operation to register r<operand> value and store result in memory address pointed
+- **:reg_mem **<br>
+  `Apply operation to register r<operand> value and store result in memory address pointed
   by machine.mp.
   APPLY: operation(reg_value)
 
-- :mem_reg 
-  Read memory element from address pointed by machine.mp, apply operantion and store 
+- **:mem_reg **<br>
+  `Read memory element from address pointed by machine.mp, apply operantion and store 
   the result in register r<operand>.
   APPLY: operation(mem_value)
 
