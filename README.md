@@ -51,28 +51,28 @@ There are many circuits to sent instructions to:
   > APPLY: `operation(register_value, operand)`
 
 - **:reg_reg**
-  Apply operation to `register` value and store result in register `operand`
-  APPLY: `operation(r1_value)`
+  > Apply operation to `register` value and store result in register `operand`
+  > APPLY: `operation(r1_value)`
 
 - **:mem_push**
-  Read `operand` memory element from address pointed by `machine.mp`, apply operantion and push 
-  at the top of the stack.
-  APPLY: `operation(mem_value)`
+  > Read `operand` memory element from address pointed by `machine.mp`, apply operantion and push 
+  > at the top of the stack.
+  > APPLY: `operation(mem_value)`
   
 - **:pop_mem**
-  Pop from stack `operand` elements, apply operation and store result in memory address pointed
-  by `machine.mp`.
-  APPLY: `operation([poped_value_1, poped_value_2, ..., poped_value_N])`
+  > Pop from stack `operand` elements, apply operation and store result in memory address pointed
+  > by `machine.mp`.
+  > APPLY: `operation([poped_value_1, poped_value_2, ..., poped_value_N])`
   
 - **:reg_mem **
-  Apply operation to register r`operand` value and store result in memory address pointed
-  by `machine.mp`.
-  APPLY: `operation(reg_value)`
+  > Apply operation to register r`operand` value and store result in memory address pointed
+  > by `machine.mp`.
+  > APPLY: `operation(reg_value)`
 
 - **:mem_reg **
-  Read memory element from address pointed by `machine.mp`, apply operantion and store 
-  the result in register r`operand`.
-  APPLY: `operation(mem_value)`
+  > Read memory element from address pointed by `machine.mp`, apply operantion and store 
+  > the result in register r`operand`.
+  > APPLY: `operation(mem_value)`
 
 
 
