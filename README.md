@@ -17,10 +17,8 @@ are labels, so they has not a direct bytecode traduction but rather refers to a 
 within the program.
 
 There are many circuits to sent instructions to:
-- :jump
-```
-  Do not touch the stack, just move ip <operand> offset
-```  
+- **:jump**
+  `Do not touch the stack, just move ip <operand> offset`  
 - :push
   Add operand to stack and move to ip+1
  
