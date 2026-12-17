@@ -134,17 +134,28 @@ There are many circuits to sent instructions to:
 > passed, push only 1 value, if `operand` is passed, push `operand` values from the memory pointer.
 ```
 MEMORY:
- MEMVAL-0, MEMVAL-1, ..., MEMVAL-N 
+ MEMVAL_0, MEMVAL_1, ..., MEMVAL_N 
  |         |              |
  MP        MP+1           MP+N
  
 STACK: 
- bottom-> [MEMVAL-0, MEMVAL-1,..., MEMVAL-N] <-top
+ bottom-> [MEMVAL_0, MEMVAL_1,..., MEMVAL_N] <-top
 ```
 > The philosofy is last read, last pushed. This instruction does not change memory pointer value. 
 
 **stmm** (opcode: 71, circuit: :pop_mem)
+> Pop from the in order top to bottom the stack, and write the values in memory address pointed by
+> memory pointer. If no `operand` pop and write only 1 element. If `operand` is passed, write in 
+> memory with the phylosofy first poped, first wrote. 
+```
+STACK: 
+ bottom-> [VAL_0, VAL_1,..., VAL_N] <-top
 
+MEMORY:
+ VAL_N, ..., VAL_1, VAL_0 
+ |           |      |
+ MP         MP+N-1  MP+N
+```
 
 **rxtmp** (opcode: 90, circuit: :reg_reg)
   > 
