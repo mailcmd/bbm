@@ -36,7 +36,7 @@ The machine has an abstraction layer to access stack and memory.
     operand: <integer_and_some_exceptions>
 }
 ```
-A program is composed of a sequence of this structure.
+A program is composed of a sequence of these structures.
 
 ### Instruction definition
 ```elixir
@@ -49,8 +49,10 @@ A program is composed of a sequence of this structure.
     operation: <fun_ref>
 }
 ```
-Many of this structs define the instruction set. Every instruction read during running is send to 
-a circuit. These are the circuits defined until now inside the machine:
+A set of this structure define the instruction set. Each instruction that is read from a program 
+during running, is sent to a circuit. 
+
+These are the circuits defined until now inside the machine:
 
 - **:jump**
   > Do not touch the stack, just move ip `operand` offset
