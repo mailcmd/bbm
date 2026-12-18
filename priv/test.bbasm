@@ -1,5 +1,5 @@
 
-@N 4
+@N 16
 
 wrtmp 0
 wrtr0 1
@@ -16,3 +16,13 @@ mm2s @N
 
 wrtmp 0
 s2mm @N
+
+wrtmp 0
+wrtr0 1
+:loop2
+    mm2s 
+    incmp
+    incr0 
+    rx2s 0
+    skgt @N
+    jump :loop2
