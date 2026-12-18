@@ -1,25 +1,37 @@
 
 @N 4
 
+push 10
+pmmts
+
+
+
 ; at start it is not needed to set mp because all register are init wiht zero
 ; I do it anyway just for if this changes in the future
-strmp 0
+; strmp 0
 
-str0 1
-:loop1
-    rxtmm 0
-    incr0 
-    incmp
-    mvfrx 0
-    skgt @N
-    jump :loop1
+; strr0 1
+; :loop1
+;     rxtmm 0
+;     incr0 
+;     incmp
+;     mvfrx 0
+;     skgt @N
+;     jump :loop1
 
-strmp 0
-str0 1
-:loop2
-    mmts 
-    incr0 
-    incmp
-    mvfrx 0
-    skgt @N
-    jump :loop2
+; strmp 0
+; mmts @N
+
+; stmm @N
+
+; mmts @N
+
+; strmp 0
+; str0 1
+; :loop2
+;     mmts 
+;     incr0 
+;     incmp
+;     mvfrx 0
+;     skgt @N
+;     jump :loop2

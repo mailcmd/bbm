@@ -154,11 +154,17 @@ during compiling.
 > Pop 2 values from the top of the stack and calculate the remain of dividing them; then push the 
 > result to the top of the stack.
 
-**mvfr** (opcode: 30, circuit: :reg_push)
+**mvfrx** (opcode: 30, circuit: :reg_push)
 > Move from the register r`operand` to the top of the stack.
 
-**mvtr** (opcode: 40, circuit: :pop_reg)
+**mvfmp** (opcode: 31, circuit: :reg_push)
+> Move memory pointer value to the top of the stack.
+
+**mvtrx** (opcode: 40, circuit: :pop_reg)
 > Move from stack to the register r`operand`.
+
+**mvtrx** (opcode: 41, circuit: :pop_reg)
+> Move from stack to the memory pointer.
 
 **incr0, incr1, incr2, incr3** (opcode: 50, 51, 52, 53, circuit: :reg)
 > Increment in `operand` count the corresponding register (if no operand increment 1).
@@ -195,17 +201,22 @@ STACK:
 **stmm** (opcode: 71, circuit: :pop_mem)
 > Pop from the in order top to bottom the stack, and write the values in memory address pointed by
 > memory pointer. If no `operand` pop and write only 1 element. If `operand` is passed, write in 
-> memory with the phylosofy first poped, first wrote. 
+> memory with the phylosofy first poped, last wrote. 
 ```
 STACK: 
  bottom-> [VAL_0, VAL_1,..., VAL_N] <-top
 
 MEMORY:
- VAL_N, ..., VAL_1, VAL_0 
- |           |      |
- MP         MP+N-1  MP+N
+ VAL_0, VAL_1, ..., VAL_N 
+ |       |          |
+ MP      MP+N-1     MP+N
 ```
 > This instruction does not change memory pointer value. 
+
+**pmmts** (opcode: 72, circuit: :mem_push)
+
+**pstmm** (opcode: 73, circuit: :pop_mem)
+
 
 **rxtmp** (opcode: 90, circuit: :reg_reg)
 > Copy the value of register r<operand> to the memory pointer.

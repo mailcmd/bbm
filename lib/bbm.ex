@@ -1,4 +1,17 @@
+defmodule BBM.Macros do
+  defmacro defcircuit(circuit_name, do: block) do
+    quote do 
+      def send_to_circuit(%{circuit: unquote(circuit_name)} = var!(instruction), var!(operand), var!(machine)) do
+        _ = var!(instruction)
+        _ = var!(operand)
+        unquote(block)
+      end
+    end
+  end
+end
+
 defmodule BBM do
+  import BBM.Macros
   alias BBM.Machine
   alias BBM.Instruction, as: Inst
 
@@ -116,7 +129,8 @@ defmodule BBM do
     
     opts[:debug] == true && bt != 0 &&
       IO.puts("  STACK: #{inspect Enum.reverse(machine.stack), charlists: :as_lists}" <>
-              "- REGS [#{machine.r0} #{machine.r1} #{machine.r2} #{machine.r3} | mp: #{machine.mp}]"
+              "- REGS [#{machine.r0} #{machine.r1} #{machine.r2} #{machine.r3} | mp: #{machine.mp}] " <>
+              "- MEM: #{:array.slice(0, 15, machine.memory) |> :array.to_orddict() |> Enum.filter(fn {_, v} -> v != :undefined end) |> Enum.map(fn {k,v} -> {String.to_atom("#{k}"), v} end) |> inspect}"
       )
     
     run(machine, opts)
@@ -127,117 +141,140 @@ defmodule BBM do
   end
   
   ################################################################################################
-  ## Run instruct
+  ## Circuits
   ################################################################################################
-  def send_to_circuit(%{circuit: :jump} = inst, op, %{stack: stack, ip: ip} = machine) do
-    %{operation: fun} = inst
-    %{machine | ip: apply(fun, [ip, op]), stack: stack}
-  end
-    
-  def send_to_circuit(%{circuit: :push}, op, %{stack: stack, ip: ip} = machine) do
-    %{machine | ip: ip + 1, stack: [op | stack]}
-  end
-
-  def send_to_circuit(%{circuit: :pop_push} = inst, _op, %{stack: stack, ip: ip} = machine) do
-    %{operation: fun, count: pop_c} = inst
-    {poped, stack} = pop(stack, pop_c)
-    %{machine | ip: ip + 1, stack: push(stack, apply(fun, poped))}
-  end
-    
-  def send_to_circuit(%{circuit: :pop_jump} = inst, op, %{stack: stack, ip: ip} = machine) do
-    %{operation: fun, count: pop_c} = inst
-    {poped, stack} = pop(stack, pop_c)
-    %{machine | ip: apply(fun, [ip, poped, op]), stack: stack}
-  end
-    
-  def send_to_circuit(%{circuit: :read_push} = inst, op, %{stack: stack, ip: ip} = machine) do
-    %{operation: fun, count: pop_c} = inst
-    {poped, stack} = pop(stack, (op || 0) + 1)
-    stack = (Enum.reverse(poped) ++ stack)
-    %{machine | ip: ip + 1, stack: push(stack, apply(fun, [poped, pop_c]))}
-  end
-
-  def send_to_circuit(%{circuit: :reg_push} = inst, op, %{stack: stack, ip: ip} = machine) do
-    %{operation: fun, register: reg} = inst
-    reg = op && String.to_atom("r#{op}") || reg
-    %{machine | ip: ip + 1, stack: push(stack, apply(fun, [Map.get(machine, reg)]))}
-  end
-
-  def send_to_circuit(%{circuit: :pop_reg} = inst, op, %{stack: stack, ip: ip} = machine) do
-    %{operation: fun, count: pop_c, register: reg} = inst
-    {poped, stack} = pop(stack, pop_c)
-    reg = op && String.to_atom("r#{op}") || reg
+  defcircuit :jump do
+    %{ip: ip} = machine
+    %{operation: fun} = instruction
     machine
-    |> Map.put(:ip, ip + 1)
-    |> Map.put(:stack, stack)
+    |> Machine.set_ip(apply(fun, [ip, operand]))
+  end
+    
+  defcircuit :push do
+    %{ip: ip} = machine
+    machine
+    |> Machine.set_ip(ip + 1)
+    |> Machine.stack_push(operand)
+  end
+
+  defcircuit :pop_push do
+    %{ip: ip} = machine
+    %{operation: fun, count: pop_c} = instruction
+    {poped, machine} = Machine.stack_pop(machine, pop_c)
+    machine
+    |> Machine.set_ip(ip + 1)
+    |> Machine.stack_push(apply(fun, poped))
+  end
+    
+  defcircuit :pop_jump do
+    %{ip: ip} = machine
+    %{operation: fun, count: pop_c} = instruction
+    {poped, machine} = Machine.stack_pop(machine, pop_c)
+    machine
+    |> Machine.set_ip(apply(fun, [ip, poped, operand]))
+  end
+    
+  defcircuit :read_push do
+    %{ip: ip} = machine
+    %{operation: fun, count: pop_c} = instruction
+    {poped, machine} = Machine.stack_pop(machine, (operand || 0) + 1)
+    %{machine | stack: (Enum.reverse(poped) ++ machine.stack)}
+    |> Machine.set_ip(ip + 1)
+    |> Machine.stack_push(apply(fun, [poped, pop_c]))
+  end
+
+  defcircuit :reg_push do
+    %{ip: ip} = machine
+    %{operation: fun, register: reg} = instruction
+    reg = operand && String.to_atom("r#{operand}") || reg
+    machine
+    |> Machine.set_ip(ip + 1)
+    |> Machine.stack_push(apply(fun, [Map.get(machine, reg)]))
+  end
+
+  defcircuit :pop_reg do
+    %{ip: ip} = machine
+    %{operation: fun, count: pop_c, register: reg} = instruction
+    {poped, machine} = Machine.stack_pop(machine, pop_c)
+    reg = operand && String.to_atom("r#{operand}") || reg
+    machine
+    |> Machine.set_ip(ip + 1)
     |> Map.put(reg, apply(fun, [poped]))
   end
 
-  def send_to_circuit(%{circuit: :reg} = inst, op, %{ip: ip} = machine) do
-    %{operation: fun, register: reg} = inst
+  defcircuit :reg do
+    %{ip: ip} = machine
+    %{operation: fun, register: reg} = instruction
     machine
-    |> Map.put(:ip, ip + 1)
-    |> Map.put(reg, apply(fun, [Map.get(machine, reg), op]))
+    |> Machine.set_ip(ip + 1)
+    |> Map.put(reg, apply(fun, [Map.get(machine, reg), operand]))
   end
 
-  def send_to_circuit(%{circuit: :reg_reg} = inst, op, %{ip: ip} = machine) do
-    %{operation: fun, register: r_to} = inst
-    r_from = String.to_atom("r#{op}")
+  defcircuit :reg_reg do
+    %{ip: ip} = machine
+    %{operation: fun, register: r_to} = instruction
+    r_from = String.to_atom("r#{operand}")
     machine
-    |> Map.put(:ip, ip + 1)
+    |> Machine.set_ip(ip + 1)
     |> Map.put(r_to, apply(fun, [Map.get(machine, r_from)]))
   end
 
-  def send_to_circuit(%{circuit: :reg_mem} = inst, op, %{ip: ip, mp: mp} = machine) do
-    %{operation: fun} = inst
-    r_from = String.to_atom("r#{op}")
+  defcircuit :reg_mem do
+    %{ip: ip, mp: mp} = machine
+    %{operation: fun} = instruction
+    r_from = String.to_atom("r#{operand}")
     machine
-    |> Map.put(:ip, ip + 1)
+    |> Machine.set_ip(ip + 1)
     |> Machine.mem_set(mp, apply(fun, [Map.get(machine, r_from)]))
   end
 
-  def send_to_circuit(%{circuit: :mem_reg} = inst, op, %{ip: ip, mp: mp} = machine) do
-    %{operation: fun} = inst
-    r_to = String.to_atom("r#{op}")
+  defcircuit :mem_reg do
+    %{ip: ip, mp: mp} = machine
+    %{operation: fun} = instruction
+    r_to = String.to_atom("r#{operand}")
     machine
-    |> Map.put(:ip, ip + 1)
+    |> Machine.set_ip(ip + 1)
     |> Map.put(r_to, apply(fun, [Machine.mem_get(machine, mp, 1)]))
   end
 
-  def send_to_circuit(%{circuit: :mem_push} = inst, op, %{stack: stack, ip: ip, mp: mp} = machine) do
-    %{operation: fun} = inst
-    mem = Machine.mem_get(machine, mp, (op || 1))
-    %{machine | ip: ip + 1, stack: push(stack, apply(fun, [mem]))}
+  defcircuit :mem_push do
+    %{ip: ip, mp: mp} = machine
+    %{operation: fun, count: pop_c} = instruction
+    {mem, machine} = 
+      if pop_c > 0 do
+        {[count], machine} = Machine.stack_pop(machine, pop_c)
+        {machine |> Machine.mem_get(mp, count) |> Enum.reverse(), machine}
+      else
+        count = operand || 1
+        {machine |> Machine.mem_get(mp, count) |> Enum.reverse(), machine}
+      end
+    
+    machine 
+    |> Machine.set_ip(ip + 1)
+    |> Machine.stack_push(apply(fun, [mem]))
   end
 
-  def send_to_circuit(%{circuit: :pop_mem} = inst, op, %{stack: stack, ip: ip, mp: mp} = machine) do
-    %{operation: fun} = inst
-    {poped, stack} = pop(stack, (op || 1))
+  defcircuit :pop_mem do
+    %{ip: ip, mp: mp} = machine
+    %{operation: fun, count: pop_c} = instruction
+    {poped, machine} = 
+      if pop_c > 0 do 
+        {[count], machine} = Machine.stack_pop(machine, pop_c)
+        Machine.stack_pop(machine, count)
+      else
+        Machine.stack_pop(machine, operand || 1)
+      end
+
     machine
-    |> Map.put(:ip, ip + 1)
-    |> Map.put(:stack, stack)
-    |> Machine.mem_set(mp, apply(fun, [Enum.reverse(poped)]))
+    |> Machine.set_ip(ip + 1)
+    |> Machine.mem_set(mp, apply(fun, [poped]))
   end
   
 
   ################################################################################################
   ## Privates
   ################################################################################################
-  defp pop(stack, count, acc \\ [])
-  defp pop(stack, 0, acc), do: {acc, stack}
-  defp pop([a | stack], count, acc) do
-    pop(stack, count - 1, [a | acc])
-  end
-  defp pop([], _count, _) do
-    raise Machine.RuntimeError.StackUnderflow,
-          message: "There is not enough data in the stack to perform this operation"
-  end
-  
-  defp push(stack, values) do
-    List.flatten([values] ++ stack)
-  end
-  
-  
+
   defp is_string_integer(str) when is_binary(str) do
     case Integer.parse(str) do
       {_, ""} -> true
