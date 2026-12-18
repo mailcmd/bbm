@@ -85,13 +85,13 @@ defmodule BBM.InstructionsSet do
       
       # Moving register --> stack
       %InstDef{
-        keyword: "mvfrx",
+        keyword: "rx2s",
         opcode: 30,
         circuit: :reg_push,
         operation: &BBM.Lib.mvfr/1
       },
       %InstDef{
-        keyword: "mvfmp",
+        keyword: "mp2s",
         opcode: 31,
         circuit: :reg_push,
         register: :mp,
@@ -100,14 +100,14 @@ defmodule BBM.InstructionsSet do
 
       # Moving stack --> register
       %InstDef{
-        keyword: "mvtrx",
+        keyword: "s2rx",
         opcode: 40,
         circuit: :pop_reg,
         count: 1,
         operation: &BBM.Lib.mvtr/1
       },
       %InstDef{
-        keyword: "mvtmp",
+        keyword: "s2mp",
         opcode: 41,
         circuit: :pop_reg,
         register: :mp,
@@ -173,28 +173,28 @@ defmodule BBM.InstructionsSet do
         operation: &BBM.Lib.decr/2
       },
       %InstDef{
-        keyword: "strr0",
+        keyword: "wrtr0",
         opcode: 58,
         circuit: :reg,
         register: :r0,
         operation: &BBM.Lib.strr/2
       },
       %InstDef{
-        keyword: "strr1",
+        keyword: "wrtr1",
         opcode: 59,
         circuit: :reg,
         register: :r1,
         operation: &BBM.Lib.strr/2
       },
       %InstDef{
-        keyword: "strr2",
+        keyword: "wrtr2",
         opcode: 60,
         circuit: :reg,
         register: :r2,
         operation: &BBM.Lib.strr/2
       },
       %InstDef{
-        keyword: "strr3",
+        keyword: "wrtr3",
         opcode: 61,
         circuit: :reg,
         register: :r3,
@@ -203,7 +203,7 @@ defmodule BBM.InstructionsSet do
       
       # memory pointer actions
       %InstDef{
-        keyword: "strmp",
+        keyword: "wrtmp",
         opcode: 62,
         circuit: :reg,
         register: :mp,
@@ -226,21 +226,21 @@ defmodule BBM.InstructionsSet do
       
       # memory to stack
       %InstDef{
-        keyword: "mmts",
+        keyword: "mm2s",
         opcode: 70,
         circuit: :mem_push,
         operation: &BBM.Lib.pipe/1
       },
       # stack to memory
       %InstDef{
-        keyword: "stmm",
+        keyword: "s2mm",
         opcode: 71,
         circuit: :pop_mem,
         operation: &BBM.Lib.pipe/1
       },
       # memory to stack 
       %InstDef{
-        keyword: "pmmts",
+        keyword: "pmm2s",
         opcode: 72,
         circuit: :mem_push,
         count: 1,
@@ -248,7 +248,7 @@ defmodule BBM.InstructionsSet do
       },
       # stack to memory
       %InstDef{
-        keyword: "pstmm",
+        keyword: "ps2mm",
         opcode: 73,
         circuit: :pop_mem,
         count: 1,
@@ -257,35 +257,35 @@ defmodule BBM.InstructionsSet do
 
       # copy register to register 
       %InstDef{
-        keyword: "rxtmp",
+        keyword: "rx2mp",
         opcode: 90,
         circuit: :reg_reg,
         register: :mp,
         operation: &BBM.Lib.pipe/1
       },
       %InstDef{
-        keyword: "rxtr0",
+        keyword: "rx2r0",
         opcode: 91,
         circuit: :reg_reg,
         register: :r0,
         operation: &BBM.Lib.pipe/1
       },
       %InstDef{
-        keyword: "rxtr1",
+        keyword: "rx2r1",
         opcode: 92,
         circuit: :reg_reg,
         register: :r1,
         operation: &BBM.Lib.pipe/1
       },
       %InstDef{
-        keyword: "rxtr2",
+        keyword: "rx2r2",
         opcode: 93,
         circuit: :reg_reg,
         register: :r2,
         operation: &BBM.Lib.pipe/1
       },
       %InstDef{
-        keyword: "rxtr3",
+        keyword: "rx2r3",
         opcode: 94,
         circuit: :reg_reg,
         register: :r3,
@@ -294,7 +294,7 @@ defmodule BBM.InstructionsSet do
       
       #register to memory
       %InstDef{
-        keyword: "rxtmm",
+        keyword: "rx2mm",
         opcode: 95,
         circuit: :reg_mem,
         operation: &BBM.Lib.pipe/1
@@ -302,7 +302,7 @@ defmodule BBM.InstructionsSet do
       
       #register to memory
       %InstDef{
-        keyword: "mmtrx",
+        keyword: "mm2rx",
         opcode: 96,
         circuit: :mem_reg,
         operation: &BBM.Lib.pipe/1

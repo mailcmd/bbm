@@ -199,17 +199,8 @@ during compiling.
 > Pop 2 values from the top of the stack and multiply them; then push the result to the top of the
 > stack.
 
-**mvfmp** (opcode: 31, circuit: :reg_push)
-> Move memory pointer value to the top of the stack.
-
-**mvfrx** (opcode: 30, circuit: :reg_push)
-> Move from the register r`operand` to the top of the stack.
-
-**mvtrx** (opcode: 40, circuit: :pop_reg)
-> Move from stack to the register r`operand`.
-
-**mvtrx** (opcode: 41, circuit: :pop_reg)
-> Move from stack to the memory pointer.
+**mpts** (opcode: 31, circuit: :reg_push)
+> Push memory pointer value to the top of the stack.
 
 **nop** (opcode: 0, circuit: :jump)
 > No operation: just do nothing and move the IP to the next instruction.
@@ -247,6 +238,9 @@ during compiling.
 **rxtr3** (opcode: 94, circuit: :reg_reg)
 > Copy the value of register r<operand> to the register r3.
 
+**rxts** (opcode: 30, circuit: :reg_push)
+> Push the value of register r`operand` to the top of the stack.
+
 **skeq** (opcode: 201, circuit: :pop_jump)
 > Pop 1 value from the top of the stack, compare if it is equal to `value`, and if it is true
 > skip the next instruction and follow with the next below.
@@ -278,10 +272,16 @@ during compiling.
 > goes to `mem[mp]`. 
 > This instruction does not change memory pointer value. 
 
+**stmp** (opcode: 41, circuit: :pop_reg)
+> Move from stack to the memory pointer.
+
 **strmp** (opcode: 62, circuit: :reg)
 > Store literal `operand` in the memory pointer.
 
-**strr0, strr1, strr2, strr3** (opcode: 58, 59, 60, 61, circuit: :reg)
+**strx** (opcode: 40, circuit: :pop_reg)
+> Move from stack to the register r`operand`.
+
+**wrtr0, wrtr1, wrtr2, wrtr3** (opcode: 58, 59, 60, 61, circuit: :reg)
 > Store literal `operand` in the corresponding register.
 
 **sub** (opcode: 11, circuit: :pop_push)
@@ -443,10 +443,10 @@ during compiling.
 > Write the value of register r<operand> to the memory address pointed by memory pointer.
 
 ##### Circuit :reg_push
-**mvfmp** (opcode: 31, circuit: :reg_push)
+**mpts** (opcode: 31, circuit: :reg_push)
 > Move memory pointer value to the top of the stack.
 
-**mvfrx** (opcode: 30, circuit: :reg_push)
+**rxts** (opcode: 30, circuit: :reg_push)
 > Move from the register r`operand` to the top of the stack.
 
 ##### Circuit :reg_reg
@@ -464,3 +464,52 @@ during compiling.
 
 **rxtr3** (opcode: 94, circuit: :reg_reg)
 > Copy the value of register r<operand> to the register r3.
+
+
+
+
+
+**add** (opcode: 10, circuit: :pop_push)
+**decmp** (opcode: 63, circuit: :reg)
+**decr0, decr1, decr2, decr3** (opcode: 54, 55, 56, 57, circuit: :reg)
+**div** (opcode: 13, circuit: :pop_push)
+**dup** (opcode: 2, circuit: :read_push)
+**incmp** (opcode: 63, circuit: :reg)
+**incr0, incr1, incr2, incr3** (opcode: 50, 51, 52, 53, circuit: :reg)
+**jseq** (opcode: 101, circuit: :pop_jump)
+**jsez** (opcode: 107, circuit: :pop_jump)
+**jsge** (opcode: 104, circuit: :pop_jump)
+**jsgt** (opcode: 103, circuit: :pop_jump)
+**jsle** (opcode: 106, circuit: :pop_jump)
+**jslt** (opcode: 105, circuit: :pop_jump)
+**jsne** (opcode: 102, circuit: :pop_jump)
+**jsnz** (opcode: 108, circuit: :pop_jump)
+**jump** (opcode: 100, circuit: :jump)
+**mm2rx** (opcode: 96, circuit: :mem_reg)
+**mm2s** (opcode: 70, circuit: :mem_push)
+**mul** (opcode: 12, circuit: :pop_push)
+**mp2s** (opcode: 31, circuit: :reg_push)
+**nop** (opcode: 0, circuit: :jump)
+**pmm2s** (opcode: 72, circuit: :mem_push)
+**ps2mm** (opcode: 73, circuit: :pop_mem)
+**push** (opcode: 1, circuit: :push)
+**rem** (opcode: 14, circuit: :pop_push)
+**rx2mm** (opcode: 95, circuit: :reg_mem)
+**rx2mp** (opcode: 90, circuit: :reg_reg)
+**rx2r0** (opcode: 91, circuit: :reg_reg)
+**rx2r1** (opcode: 92, circuit: :reg_reg)
+**rx2r2** (opcode: 93, circuit: :reg_reg)
+**rx2r3** (opcode: 94, circuit: :reg_reg)
+**rx2s** (opcode: 30, circuit: :reg_push)
+**skeq** (opcode: 201, circuit: :pop_jump)
+**skge** (opcode: 204, circuit: :pop_jump)
+**skgt** (opcode: 203, circuit: :pop_jump)
+**skle** (opcode: 206, circuit: :pop_jump)
+**sklt** (opcode: 205, circuit: :pop_jump)
+**skne** (opcode: 202, circuit: :pop_jump)
+**s2mm** (opcode: 71, circuit: :pop_mem)
+**s2mp** (opcode: 41, circuit: :pop_reg)
+**wrtmp** (opcode: 62, circuit: :reg)
+**s2rx** (opcode: 40, circuit: :pop_reg)
+**wrtr0, wrtr1, wrtr2, wrtr3** (opcode: 58, 59, 60, 61, circuit: :reg)
+**sub** (opcode: 11, circuit: :pop_push)
