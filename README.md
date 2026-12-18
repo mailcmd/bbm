@@ -130,7 +130,7 @@ during compiling.
 **add** (opcode: 10, circuit: :pop_push)
 > Pop 2 values from the top of the stack and add them; then push the result to the top of the stack.
 
-**decmp** (opcode: 63, circuit: :reg)
+**decmp** (opcode: 64, circuit: :reg)
 > Decrement in `operand` count the memory pointer (if no operand decrement 1).
 
 **decr0, decr1, decr2, decr3** (opcode: 54, 55, 56, 57, circuit: :reg)
