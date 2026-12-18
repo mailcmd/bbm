@@ -291,7 +291,7 @@ during compiling.
 
 #### Sorted by circuit
 
-##### Cirquite :jump
+##### Circuit :jump
 **jump** (opcode: 100, circuit: :jump)
 > Move the IP to the `current position` + `offset`. 
 > Instead of an integer value, `offset` can be a label with the form :<lable>. 
@@ -299,7 +299,7 @@ during compiling.
 **nop** (opcode: 0, circuit: :jump)
 > No operation: just do nothing and move the IP to the next instruction.
 
-##### Cirquite :mem_push
+##### Circuit :mem_push
 **mmts** (opcode: 70, circuit: :mem_push)
 > Push to the top of the stack the value in memory pointed by memory pointer. If no `operand` is 
 > passed, push only 1 value, if `operand` is passed, push `operand` values from the memory pointer.
@@ -310,11 +310,11 @@ during compiling.
 > Same as `mmts` but getting previously the count of element to transfer from the stack instead
 > of `oeprand`. 
 
-##### Cirquite :mem_reg
+##### Circuit :mem_reg
 **mmtrx** (opcode: 96, circuit: :mem_reg)
 > Copy the value in memory pointed by memory pointer to the register r<operand>.
 
-##### Cirquite :pop_jump
+##### Circuit :pop_jump
 **jseq** (opcode: 101, circuit: :pop_jump)
 > Pop 2 values from the top of the stack, compare if they are equals, and if it is true move the IP 
 > to `current position` + `offset`.
@@ -371,7 +371,7 @@ during compiling.
 > Pop 1 value from the top of the stack, compare if it is not equal to `value`, and if it is true 
 > skip the next instruction and follow with the next below.
 
-##### Cirquite :pop_mem
+##### Circuit :pop_mem
 **pstmm** (opcode: 73, circuit: :pop_mem)
 > Same as `stmm` but getting previously the count of element to transfer from the stack instead
 > of `oeprand`. 
@@ -383,7 +383,7 @@ during compiling.
 > goes to `mem[mp]`. 
 > This instruction does not change memory pointer value. 
 
-##### Cirquite :pop_push
+##### Circuit :pop_push
 **add** (opcode: 10, circuit: :pop_push)
 > Pop 2 values from the top of the stack and add them; then push the result to the top of the stack.
 
@@ -403,23 +403,23 @@ during compiling.
 > Pop 2 values from the top of the stack and subtract them; then push the result to the top of the
 > stack.
 
-##### Cirquite :pop_reg
+##### Circuit :pop_reg
 **mvtrx** (opcode: 40, circuit: :pop_reg)
 > Move from stack to the register r`operand`.
 
 **mvtrx** (opcode: 41, circuit: :pop_reg)
 > Move from stack to the memory pointer.
 
-##### Cirquite :push
+##### Circuit :push
 **push** (opcode: 1, circuit: :push)
 > Push `value` to the stack.
 
-##### Cirquite :read_push
+##### Circuit :read_push
 **dup** (opcode: 2, circuit: :read_push)
 > Read the value in the possition `offset` of the stack (starting from the top) and push to the top
 > of the stack.
 
-##### Cirquite :reg
+##### Circuit :reg
 **decmp** (opcode: 63, circuit: :reg)
 > Decrement in `operand` count the memory pointer (if no operand decrement 1).
 
@@ -438,18 +438,18 @@ during compiling.
 **strr0, strr1, strr2, strr3** (opcode: 58, 59, 60, 61, circuit: :reg)
 > Store literal `operand` in the corresponding register.
 
-##### Cirquite :reg_mem
+##### Circuit :reg_mem
 **rxtmm** (opcode: 95, circuit: :reg_mem)
 > Write the value of register r<operand> to the memory address pointed by memory pointer.
 
-##### Cirquite :reg_push
+##### Circuit :reg_push
 **mvfmp** (opcode: 31, circuit: :reg_push)
 > Move memory pointer value to the top of the stack.
 
 **mvfrx** (opcode: 30, circuit: :reg_push)
 > Move from the register r`operand` to the top of the stack.
 
-##### Cirquite :reg_reg
+##### Circuit :reg_reg
 **rxtmp** (opcode: 90, circuit: :reg_reg)
 > Copy the value of register r<operand> to the memory pointer.
 
