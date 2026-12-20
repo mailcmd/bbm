@@ -36,7 +36,7 @@ defmodule BBM.InstructionsSet do
         opcode: 1,
         circuit: :push,
         count: 0,
-        operation: nil
+        operation: &BBM.Lib.reverse_pipe/1
       },
       %InstDef{
         keyword: "dup",
@@ -81,6 +81,35 @@ defmodule BBM.InstructionsSet do
         circuit: :pop_push,
         count: 2,
         operation: &Kernel.rem/2
+      },
+      # Bitwise
+      %InstDef{
+        keyword: "and",
+        opcode: 15,
+        circuit: :pop_push,
+        count: 2,
+        operation: &Bitwise.band/2
+      },
+      %InstDef{
+        keyword: "or",
+        opcode: 16,
+        circuit: :pop_push,
+        count: 2,
+        operation: &Bitwise.bor/2
+      },
+      %InstDef{
+        keyword: "xor",
+        opcode: 17,
+        circuit: :pop_push,
+        count: 2,
+        operation: &Bitwise.bxor/2
+      },
+      %InstDef{
+        keyword: "not",
+        opcode: 18,
+        circuit: :pop_push,
+        count: 1,
+        operation: &Bitwise.bnot/1
       },
       
       # Moving register --> stack
@@ -231,14 +260,6 @@ defmodule BBM.InstructionsSet do
         circuit: :mem_push,
         operation: &BBM.Lib.pipe/1
       },
-      # stack to memory
-      %InstDef{
-        keyword: "s2mm",
-        opcode: 71,
-        circuit: :pop_mem,
-        operation: &BBM.Lib.pipe/1
-      },
-      # memory to stack 
       %InstDef{
         keyword: "pmm2s",
         opcode: 72,
@@ -248,14 +269,52 @@ defmodule BBM.InstructionsSet do
       },
       # stack to memory
       %InstDef{
+        keyword: "s2mm",
+        opcode: 71,
+        circuit: :pop_mem,
+        operation: &BBM.Lib.pipe/1
+      },
+      %InstDef{
         keyword: "ps2mm",
         opcode: 73,
         circuit: :pop_mem,
         count: 1,
         operation: &BBM.Lib.pipe/1
       },
+      
+      # memory to output
+      %InstDef{
+        keyword: "pmm2out",
+        opcode: 80,
+        circuit: :mem_out,
+        count: 1,
+        operation: &BBM.Lib.pipe/1
+      },
+      %InstDef{
+        keyword: "ppmm2out",
+        opcode: 81,
+        circuit: :mem_out,
+        count: 2,
+        operation: &BBM.Lib.pipe/1
+      },
+      
+      # input to memory
+      %InstDef{
+        keyword: "pin2mm",
+        opcode: 82,
+        circuit: :in_mem,
+        count: 1,
+        operation: &BBM.Lib.pipe/1
+      },
+      %InstDef{
+        keyword: "ppin2mm",
+        opcode: 83,
+        circuit: :in_mem,
+        count: 2,
+        operation: &BBM.Lib.pipe/1
+      },
 
-      # copy register to register 
+      # register to register 
       %InstDef{
         keyword: "rx2mp",
         opcode: 90,
@@ -300,7 +359,7 @@ defmodule BBM.InstructionsSet do
         operation: &BBM.Lib.pipe/1
       },
       
-      #register to memory
+      #memory to register
       %InstDef{
         keyword: "mm2rx",
         opcode: 96,

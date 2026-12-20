@@ -35,7 +35,6 @@ defmodule BBM do
       |> String.split("\n")
       |> Enum.map(&String.trim/1)
       |> Enum.map(fn
-        "#" <> _ -> ""
         ";" <> _ -> ""
         inst -> inst
       end)
@@ -43,8 +42,10 @@ defmodule BBM do
       |> Enum.with_index()
     
     Enum.each(instructions, fn {inst, idx} ->
-      case inst |> String.trim() |> String.split(" ") do
-        [":" <> kw] -> store(":" <> kw, idx)
+      [h | t] = inst |> String.trim() |> String.split(~r/[\t ]+/) 
+      case [h, Enum.join(t, " ")] do
+        [":" <> kw, ""] -> store(":" <> kw, idx)
+        ["@" <> kw, <<?">> <> val] -> store("@" <> kw, literal_string_to_list(<<?">> <> val))
         ["@" <> kw, val] -> store("@" <> kw, String.to_integer(val))
         _ -> :ok
       end
@@ -52,15 +53,16 @@ defmodule BBM do
     
     instructions
     |> Enum.map(fn {inst, idx} ->
+      [h | t] = inst |> String.trim() |> String.split(~r/[\t ]+/) 
       {
-        case inst |> String.trim() |> String.split(~r/[\t ]+/) do
-          [":" <> _] ->
+        case [h, Enum.join(t, " ")] do
+          [":" <> _, ""] ->
             %Inst{opcode: @insts_by_keyword["nop"].opcode}
           ["@" <> _, _] ->
             %Inst{opcode: @insts_by_keyword["nop"].opcode}
-          [""]->
+          ["", ""]->
             %Inst{opcode: @insts_by_keyword["nop"].opcode}
-          [kw] ->
+          [kw, ""] ->
             if @insts_by_keyword[kw] == nil do
               raise Machine.CompileError.UnknownInstruction,
                     message: "Unknown instruction in:\n\t#{kw}",
@@ -74,16 +76,41 @@ defmodule BBM do
                 raise Machine.CompileError.UnknownInstruction,
                       message: "Unknown instruction in:\n\t#{kw} #{op}",
                       line: debug && (idx + 1) || nil
-                    
+
+              # operand is a integer                    
               is_string_integer(op) ->
                 %Inst{opcode: @insts_by_keyword[kw].opcode, operand: String.to_integer(op)}
-                
+              
+              # operand is a label  
               match?(":"<>_, op) and is_integer(recover(op)) ->
                 %Inst{opcode: @insts_by_keyword[kw].opcode, operand: recover(op) - idx}
-                
+              
+              # operand is a constant
               match?("@"<>_, op) and recover(op) ->
                 %Inst{opcode: @insts_by_keyword[kw].opcode, operand: recover(op)}
-                
+              
+              # operand is a port
+              # match?("$"<>_, op) ->
+              #   %Inst{opcode: @insts_by_keyword[kw].opcode, operand: String.slice(op, 1..-1//1)}
+              
+              # operand is length operator
+              match?("#"<>_, op) and ("@" |> Kernel.<>(String.slice(op, 1..-1//1)) |> recover()) ->
+                %Inst{
+                  opcode: @insts_by_keyword[kw].opcode, 
+                  operand: "@" 
+                    |> Kernel.<>(String.slice(op, 1..-1//1)) 
+                    |> recover() 
+                    |> BBM.Lib.flatten() 
+                    |> length()
+                }
+              
+              # operand is literal string  
+              String.match?(op, ~r/^".+"$/) -> 
+                %Inst{
+                  opcode: @insts_by_keyword[kw].opcode, 
+                  operand: literal_string_to_list(op)
+                }
+            
               true ->
                 raise Machine.CompileError.InvalidOperand,
                       message: "Invalid operand in:\n\t#{kw} #{op}",
@@ -114,6 +141,7 @@ defmodule BBM do
   def run(program, opts) when not is_struct(program, Machine) do
     %Machine{program: program}
     |> Machine.mem_init()
+    |> Machine.set_connections(opts[:connections])
     |> run(opts)
   end
   def run(%{ip: ip, program: insts} = machine, opts)
@@ -130,7 +158,7 @@ defmodule BBM do
     opts[:debug] == true && bt != 0 &&
       IO.puts("  STACK: #{inspect Enum.reverse(machine.stack), charlists: :as_lists}" <>
               "- REGS [#{machine.r0} #{machine.r1} #{machine.r2} #{machine.r3} | mp: #{machine.mp}] " <>
-              "- MEM: #{:array.slice(0, 15, machine.memory) |> :array.to_orddict() |> Enum.filter(fn {_, v} -> v != :undefined end) |> Enum.map(fn {k,v} -> {String.to_atom("#{k}"), v} end) |> inspect}"
+              "- MEM: #{machine.memory |> ArrayHelper.slice(0, 15) |> :array.to_orddict() |> Enum.filter(fn {_, v} -> v != :undefined end) |> Enum.map(fn {k,v} -> {String.to_atom("#{k}"), v} end) |> inspect}"
       )
     
     run(machine, opts)
@@ -152,9 +180,11 @@ defmodule BBM do
     
   defcircuit :push do
     %{ip: ip} = machine
+    %{operation: fun} = instruction
+    data = apply(fun, [operand])
     machine
     |> Machine.set_ip(ip + 1)
-    |> Machine.stack_push(operand)
+    |> Machine.stack_push(data)
   end
 
   defcircuit :pop_push do
@@ -199,7 +229,7 @@ defmodule BBM do
     reg = operand && String.to_atom("r#{operand}") || reg
     machine
     |> Machine.set_ip(ip + 1)
-    |> Map.put(reg, apply(fun, [poped]))
+    |> Machine.reg_write(reg, apply(fun, [poped]))
   end
 
   defcircuit :reg do
@@ -207,7 +237,7 @@ defmodule BBM do
     %{operation: fun, register: reg} = instruction
     machine
     |> Machine.set_ip(ip + 1)
-    |> Map.put(reg, apply(fun, [Map.get(machine, reg), operand]))
+    |> Machine.reg_write(reg, apply(fun, [Map.get(machine, reg), operand]))
   end
 
   defcircuit :reg_reg do
@@ -216,7 +246,7 @@ defmodule BBM do
     r_from = String.to_atom("r#{operand}")
     machine
     |> Machine.set_ip(ip + 1)
-    |> Map.put(r_to, apply(fun, [Map.get(machine, r_from)]))
+    |> Machine.reg_write(r_to, apply(fun, [Map.get(machine, r_from)]))
   end
 
   defcircuit :reg_mem do
@@ -269,7 +299,40 @@ defmodule BBM do
     |> Machine.set_ip(ip + 1)
     |> Machine.mem_set(mp, apply(fun, [poped]))
   end
-  
+
+  defcircuit :mem_out do
+    %{ip: ip, mp: mp} = machine
+    %{operation: fun, count: pop_c} = instruction
+    {count, port, machine} = 
+      case Machine.stack_pop(machine, pop_c) do
+        {[count], machine} -> {count, operand, machine}
+        {[port, count], machine} -> {count, port, machine}
+      end
+    
+    mem = Machine.mem_get(machine, mp, count) 
+    mem = apply(fun, [mem])
+
+    machine
+    |> Machine.conn_write(port, mem)
+    |> Machine.set_ip(ip + 1)
+  end
+
+  defcircuit :in_mem do
+    %{ip: ip, mp: mp} = machine
+    %{operation: fun, count: pop_c} = instruction
+    {count, port, machine} = 
+      case Machine.stack_pop(machine, pop_c) do
+        {[count], machine} -> {count, operand, machine}
+        {[port, count], machine} -> {count, port, machine}
+      end
+    
+    read = Machine.conn_read(machine, port, count)
+    read = apply(fun, [read])
+
+    machine
+    |> Machine.mem_set(mp, read) 
+    |> Machine.set_ip(ip + 1)
+  end
 
   ################################################################################################
   ## Privates
@@ -303,5 +366,11 @@ defmodule BBM do
       :persistent_term.erase({__MODULE__, key})
     end)
   end
-  
+
+  defp literal_string_to_list(str) do
+    str 
+    |> String.slice(1..-2//1) 
+    |> Macro.unescape_string()
+    |> to_charlist()
+  end
 end

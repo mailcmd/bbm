@@ -2,6 +2,7 @@ defmodule BBM.Lib do
   def nxt(ip, _), do: ip + 1
   
   def pipe(v), do: v
+  def reverse_pipe(v), do: v |> flatten() |> Enum.reverse()
   
   def jmp(ip, o), do: ip + o
   
@@ -60,4 +61,6 @@ defmodule BBM.Lib do
   def decr(rv, op), do: rv - op 
   
   def strr(_rv, op), do: op
+  
+  def flatten(v), do: v |> List.wrap() |> List.flatten()
 end

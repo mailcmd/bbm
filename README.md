@@ -5,12 +5,20 @@ is a very simple Stack Machine made in Elixir lang.
 This project is just for fun, I don't have much more to say about that.
 
 ## TODO
-- [x] Assembler fully support comment (; and #)
+- [x] Assembler fully support comment (;)
 - [x] Compiling in debug mode respect line numbers on assembler code 
 - [x] Add compile time constants
-- [x] mmts/stmm analogs but taking count from stack or register
-- [ ] Operand accept compile time math equation as 1 + 5 or @N + 5
-- [x] Add mpts (mp to stack)?
+- [x] mm2s/s2mm analogs but taking count from stack or register
+- [ ] Operand accept compile time math equation as 1 + 5 or @N + 5 (add operand parser)
+- [x] Bitwise operators
+- [x] Add stack size and StackOverflow exception
+- [x] Add to Device init handler
+- [x] output/input to/from connectors from/to memory
+- [x] Some instructions accepts literal string that are converted to ascii byte list 
+      in compile time
+- [x] Add #<constant> to get length in compile time
+- [ ] Add bitwise shl shr
+
 
 ## BBM internals
 
@@ -20,6 +28,7 @@ Some Elixir structs are used by the VM.
 
 ```elixir
 %Machine{
+  connectors: <map_of_connectors>,
   program: <seq_of_instructions>,
   stack: <erlang_list>,
   memory: <erlang_array>,
@@ -28,11 +37,24 @@ Some Elixir structs are used by the VM.
   r0: <integer>,
   r1: <integer>,
   r2: <integer>,
-  r3: <integer>
+  r3: <integer>,
+  stack_limit: <integer>,
+  connectors: <map_of_connectors>
+}
+
+%Connector{
+  direction: :out | :in | :in_out,
+  device: %Device{}   
+}
+
+%Device{
+  name: <atom>,
+  init_handler: <func_ref>,
+  action_handler: <func_ref>
 }
 ```
 
-The machine has an abstraction layer to access stack and memory.
+The machine has an abstraction layer to access stack and memory. It enforces a maximum stack size (`stack_limit`); exceeding it raises `RuntimeError.StackOverflow`.
 
 ### Instructions
 
@@ -77,12 +99,35 @@ Each instruction read from a program during execution is sent to a circuit. Thes
 - **`:pop_mem`** — pop `operand` elements from the stack, apply `operation`, store the result in the memory address pointed to by `mp`. Apply: `operation([poped_value_1, poped_value_2, ..., poped_value_N])`.
 - **`:reg_mem`** — apply `operation` to register `r` (given by `operand`) and store the result in the memory address pointed to by `mp`. Apply: `operation(reg_value)`.
 - **`:mem_reg`** — read the memory element at the address pointed to by `mp`, apply `operation`, store the result in register `r` (given by `operand`). Apply: `operation(mem_value)`.
+- **`:mem_out`** — read `n` memory cells from `mp` and send them to the connector at the given port. (Bulk memory → device.)
+- **`:in_mem`** — read `n` values from the connector at the given port and write them to memory starting at `mp`. (Bulk device → memory.)
+
+### Connectors and devices
+
+A **connector** exposes a port number to the program. Each connector has:
+
+- `port` — a non-negative integer identifying the port
+- `direction` — `:in`, `:out`, or `:in_out`
+- `device` — a `Device` struct (or `nil`)
+
+A **device** has:
+
+- `type` — `:in`, `:out`, or `:in_out` (must match the connector's direction)
+- `name` — free-form string, for identification
+- `init_handler` — function called on boot
+- `action_handler` — function called on every input/output operation
+
+Devices are swappable: the same connector can be given a mock device (for tests), a file device, a stdout device, etc. This is what makes I/O testable without touching real stdin/stdout.
 
 ## Boboassembler instructions
 
 ### Notes
 
-Every instruction is a keyword alone or a keyword with a single argument. Keywords starting with `:` are labels; they have no direct bytecode translation and instead refer to a specific address within the program. Instructions starting with `@` are compile-time constants and are expanded during compilation.
+Every instruction is a keyword alone or a keyword with a single argument. The following sigils are used:
+
+- `:` — a label (`:name`); refers to a specific address within the program
+- `@` — a compile-time constant (`@name value`); may hold an integer or a string literal. Strings support escape sequences (`\n`, `\t`, `\\`, `\"`).
+- `#` — the length of a string constant (`#NAME`)
 
 The four registers are `r0`, `r1`, `r2`, `r3`. `mp` is the memory pointer; `ip` is the instruction pointer.
 
@@ -90,8 +135,8 @@ The four registers are `r0`, `r1`, `r2`, `r3`. `mp` is the memory pointer; `ip` 
 
 Instructions follow two naming patterns:
 
-- **`X2Y`** — move/copy a value from source `X` to destination `Y`. `r` in an operand means "the register selected by the operand". Fixed names: `s` (stack), `mp` (memory pointer), `mm` (memory), `rx` (register selected by operand).
-- **`wrt`** — write a literal value. **`inc`/`dec`** — increment/decrement.
+- **`X2Y`** — move/copy a value from source `X` to destination `Y`. `r` in an operand means "the register selected by the operand". Fixed names: `s` (stack), `mp` (memory pointer), `mm` (memory), `rx` (register selected by operand), `out`/`in` (connector I/O).
+- **`wrt`** — write a literal value. **`inc`/`dec`** — increment/decrement. **`p` / `pp` prefix** — take an extra value (count, or port then count) from the stack instead of from an operand.
 
 ### Stack, registers, and pointer
 
@@ -119,6 +164,19 @@ Instructions follow two naming patterns:
 
 `mm2s` and `s2mm` are inverse operations: `s2mm n` followed by `mm2s n` (with the same `mp`) restores the stack, and `mm2s n` followed by `s2mm n` restores memory.
 
+### Connector I/O
+
+All four instructions read `n` memory cells starting at `mp` (for `out`) or write `n` values to memory starting at `mp` (for `in`). `mp` is unchanged.
+
+| Mnemonic | Meaning |
+|---|---|
+| `pmm2out port` | Pop amount `n` from the stack; send `n` cells from `mem[mp]` to connector `port` (literal port) |
+| `pin2mm port` | Pop amount `n` from the stack; read `n` values from connector `port` into `mem[mp]` (literal port) |
+| `ppmm2out` | Pop port from stack, then amount `n`; send `n` cells from `mem[mp]` to that connector |
+| `ppin2mm` | Pop port from stack, then amount `n`; read `n` values from that connector into `mem[mp]` |
+
+For the `pp` forms, **port is popped first, then amount**.
+
 ### Stack and arithmetic
 
 | Mnemonic | Meaning |
@@ -130,6 +188,17 @@ Instructions follow two naming patterns:
 | `mul` | Pop 2 values, push their product |
 | `div` | Pop 2 values, push their quotient (`a / b`) |
 | `rem` | Pop 2 values, push the remainder of `a / b` |
+
+### Bitwise operations
+
+| Mnemonic | Meaning |
+|---|---|
+| `and` | Pop 2 values, push their bitwise AND |
+| `or` | Pop 2 values, push their bitwise OR |
+| `xor` | Pop 2 values, push their bitwise XOR |
+| `not` | Pop 1 value, push its bitwise complement (two's-complement: `not 0 = -1`) |
+
+(`shl`/`shr` are in the TODO list.)
 
 ### Register and pointer arithmetic
 
@@ -163,6 +232,8 @@ Instructions follow two naming patterns:
 
 ### Opcode summary
 
+Opcode numbers are stable enough to reference but may shift as the ISA evolves.
+
 | Opcode | Mnemonic | Opcode | Mnemonic |
 |---|---|---|---|
 | 0 | `nop` | 58–61 | `wrtr0`–`wrtr3` |
@@ -173,6 +244,7 @@ Instructions follow two naming patterns:
 | 12 | `mul` | 71 | `s2mm` |
 | 13 | `div` | 72 | `pmm2s` |
 | 14 | `rem` | 73 | `ps2mm` |
+| 15–18 | `and`, `or`, `xor`, `not` | 80–83 | `pmm2out`, `pin2mm`, `ppmm2out`, `ppin2mm` |
 | 30 | `rx2s` | 90 | `rx2mp` |
 | 31 | `mp2s` | 91–94 | `rx2r0`–`rx2r3` |
 | 40 | `s2rx` | 95 | `rx2mm` |
@@ -180,3 +252,7 @@ Instructions follow two naming patterns:
 | 50–53 | `incr0`–`incr3` | 100 | `jump` |
 | 54–57 | `decr0`–`decr3` | 101–108 | `jseq`–`jsnz` |
 |  |  | 201–206 | `skeq`–`skle` |
+
+
+
+

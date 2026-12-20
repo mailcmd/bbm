@@ -1,28 +1,23 @@
 
-@N 16
+@STR "Hello world!\n"
+push @STR
+s2mm #STR
+push 1
+push #STR
+ppmm2out 
 
-wrtmp 0
-wrtr0 1
-:loop1
-    rx2mm 0
-    incmp
-    incr0 
-    rx2s 0
-    skgt @N
-    jump :loop1
+; push 0
+; push #STR
+; push 1
+; sub
+; ppin2mm 
+; incmp #STR
+; push 10
+; s2mm 
 
-wrtmp 0
-mm2s @N
-
-wrtmp 0
-s2mm @N
-
-wrtmp 0
-wrtr0 1
-:loop2
-    mm2s 
-    incmp
-    incr0 
-    rx2s 0
-    skgt @N
-    jump :loop2
+; push 1
+; push #STR
+; push 1
+; add
+; decmp #STR
+; ppmm2out 

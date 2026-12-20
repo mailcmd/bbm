@@ -1,6 +1,66 @@
+defmodule BBM.Machine.Device do
+  defstruct [
+    :name,
+    :init_handler,
+    :action_handler 
+  ]
+  
+  ################################################################################################
+  ## Devices
+  ################################################################################################
+  def display() do
+    %__MODULE__{
+      name: :fake_display,
+      init_handler: &dummy_init/2,
+      action_handler: &fake_display/1
+    }
+  end
+
+  def keyboard() do
+    %__MODULE__{
+      name: :fake_keyboard,
+      init_handler: &dummy_init/2,
+      action_handler: &fake_keyboard/1
+    }
+  end
+  ################################################################################################
+  ## Handlers
+  ################################################################################################
+  defp fake_display(data) do
+    data |> to_string() |> IO.write()
+  end
+  
+  defp fake_keyboard(count) do
+    Enum.map(1..count, fn _ -> Enum.random(?A..?Z) end)
+  end
+  
+  defp dummy_init(_, _), do: :ok
+end
+
+defmodule BBM.Machine.Connector do
+  defstruct [
+    :direction,  # :out | :in | :in_out
+    :device   
+  ]
+end
+
 defmodule BBM.Machine do
   @memory_size 64 * 1_024
+  @stack_size 1_024
+  
+  alias BBM.Machine.Connector
+  
   defstruct [
+    connectors: %{
+      0 => %Connector{
+        direction: :in,
+        device: nil
+      },
+      1 => %Connector{
+        direction: :out,
+        device: nil
+      }
+    },
     program: %{},
     stack: [],
     memory: nil,
@@ -19,27 +79,39 @@ defmodule BBM.Machine do
   defmodule RuntimeError.StackUnderflow do
     defexception [:message]
   end
+  defmodule RuntimeError.StackOverflow do
+    defexception [:message]
+  end
   defmodule RuntimeError.OutOfMemory do
     defexception [:message]
   end
+  defmodule RuntimeError.IlegalOperand do
+    defexception [:message]
+  end
+  defmodule Runtime.MismatchConnectorDirection do
+    defexception [:message]
+  end
+
   defmodule CompileError.InvalidOperand do
     defexception [:message, :line]
     @impl true
     def message(exc) do
-      "#{exc.message} " <> (exc.line && "<- line #{exc.line}")
+      "#{exc.message} " <> (exc.line && "<- line #{exc.line}" || "")
     end
   end
   defmodule CompileError.UnknownInstruction do
     defexception [:message, :line]
     @impl true
     def message(exc) do
-      "#{exc.message} " <> (exc.line && "<- line #{exc.line}")
+      "#{exc.message} " <> (exc.line && "<- line #{exc.line}" || "")
     end
   end
   defmodule CompileError.OpenFileFail do
     defexception [:message]
   end
-
+  defmodule BootError.UnknownConnector do
+    defexception [:message]
+  end
   ################################################################################################
   ## Public Utils
   ################################################################################################
@@ -56,7 +128,7 @@ defmodule BBM.Machine do
             message: "Attemp to access memory out of range [0..#{:array.size(machine.memory)}] " <>
                      "- mp: #{machine.mp}"
     end
-    :array.slice(i, c, machine.memory) |> :array.to_list()
+    ArrayHelper.slice(machine.memory, i, c) |> :array.to_list()
   end
   
   def mem_set(machine, _, []), do: machine
@@ -92,10 +164,64 @@ defmodule BBM.Machine do
   
   def stack_push(machine, values) do
     %{stack: stack} = machine
+    if length(List.flatten([values] ++ stack)) > @stack_size do
+    raise RuntimeError.StackOverflow,
+          message: "Attemp to push datas above the stack limit"
+    end
     %{machine | stack: List.flatten([values] ++ stack)}
+  end
+  
+  def conn_write(machine, port, data) do
+    if machine.connectors[port] == nil do
+      raise BootError.UnknownConnector,
+            message: "Attempt to write to the unknown connector #{port}"
+    end
+    if machine.connectors[port].direction == :in do
+      raise Runtime.MismatchConnectorDirection,
+            message: "Attempt to write to the input connector #{port}"
+    end
+    apply(machine.connectors[port].device.action_handler, [data])
+    machine
+  end
+
+  def conn_read(machine, port, count) do
+    if machine.connectors[port] == nil do
+      raise BootError.UnknownConnector,
+            message: "Attempt to write to the unknown connector #{port}"
+    end
+    if machine.connectors[port].direction == :out do
+      raise Runtime.MismatchConnectorDirection,
+            message: "Attempt to read from the input connector #{port}"
+    end
+    machine.connectors[port].device.action_handler
+    |> apply([count])
+    |> List.wrap()
+    |> List.flatten()
+  end
+  
+  def reg_write(machine, reg, value) do
+    if not is_integer(value) do
+      raise RuntimeError.IlegalOperand,
+            message: "Attempt to write to register #{reg} ilegal operand: #{value}"
+    end
+    Map.put(machine, reg, value)
   end
   
   def set_ip(machine, ip) do
     %{machine | ip: ip}
+  end
+  
+  def set_connections(machine, nil), do: machine
+  def set_connections(machine, conns) do
+    Enum.reduce(conns, machine, fn {port, device}, mch -> 
+      %{connectors: connectors} = mch
+      if connectors[port] == nil do
+        raise BootError.UnknownConnector,
+              message: "Attempt to connect device #{device.name} in unknown connector #{port}"
+      end
+      connectors = %{connectors | port => %{connectors[port] | device: device}}
+      apply(device.init_handler, [mch, device])
+      %{mch | connectors: connectors}
+    end) 
   end
 end
