@@ -253,6 +253,3 @@ Opcode numbers are stable enough to reference but may shift as the ISA evolves.
 | 54–57 | `decr0`–`decr3` | 101–108 | `jseq`–`jsnz` |
 |  |  | 201–206 | `skeq`–`skle` |
 
-
-
-

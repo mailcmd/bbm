@@ -174,80 +174,169 @@ defmodule BBM.InstructionsSet do
         operation: &BBM.Lib.incr/2
       },
       %InstDef{
-        keyword: "decr0",
+        keyword: "incr4",
         opcode: 54,
+        circuit: :reg,
+        register: :r4,
+        operation: &BBM.Lib.incr/2
+      },
+      %InstDef{
+        keyword: "incr5",
+        opcode: 55,
+        circuit: :reg,
+        register: :r5,
+        operation: &BBM.Lib.incr/2
+      },
+      %InstDef{
+        keyword: "incr6",
+        opcode: 56,
+        circuit: :reg,
+        register: :r6,
+        operation: &BBM.Lib.incr/2
+      },
+      %InstDef{
+        keyword: "incr7",
+        opcode: 57,
+        circuit: :reg,
+        register: :r7,
+        operation: &BBM.Lib.incr/2
+      },
+
+      %InstDef{
+        keyword: "decr0",
+        opcode: 58,
         circuit: :reg,
         register: :r0,
         operation: &BBM.Lib.decr/2
       },
       %InstDef{
         keyword: "decr1",
-        opcode: 55,
+        opcode: 59,
         circuit: :reg,
         register: :r1,
         operation: &BBM.Lib.decr/2
       },
       %InstDef{
         keyword: "decr2",
-        opcode: 56,
+        opcode: 60,
         circuit: :reg,
         register: :r2,
         operation: &BBM.Lib.decr/2
       },
       %InstDef{
         keyword: "decr3",
-        opcode: 57,
+        opcode: 61,
         circuit: :reg,
         register: :r3,
         operation: &BBM.Lib.decr/2
       },
+
+      %InstDef{
+        keyword: "decr4",
+        opcode: 62,
+        circuit: :reg,
+        register: :r4,
+        operation: &BBM.Lib.decr/2
+      },
+      %InstDef{
+        keyword: "decr5",
+        opcode: 63,
+        circuit: :reg,
+        register: :r5,
+        operation: &BBM.Lib.decr/2
+      },
+      %InstDef{
+        keyword: "decr6",
+        opcode: 64,
+        circuit: :reg,
+        register: :r6,
+        operation: &BBM.Lib.decr/2
+      },
+      %InstDef{
+        keyword: "decr7",
+        opcode: 65,
+        circuit: :reg,
+        register: :r7,
+        operation: &BBM.Lib.decr/2
+      },
+      
+      
+      
       %InstDef{
         keyword: "wrtr0",
-        opcode: 58,
+        opcode: 66,
         circuit: :reg,
         register: :r0,
         operation: &BBM.Lib.strr/2
       },
       %InstDef{
         keyword: "wrtr1",
-        opcode: 59,
+        opcode: 67,
         circuit: :reg,
         register: :r1,
         operation: &BBM.Lib.strr/2
       },
       %InstDef{
         keyword: "wrtr2",
-        opcode: 60,
+        opcode: 68,
         circuit: :reg,
         register: :r2,
         operation: &BBM.Lib.strr/2
       },
       %InstDef{
         keyword: "wrtr3",
-        opcode: 61,
+        opcode: 69,
         circuit: :reg,
         register: :r3,
+        operation: &BBM.Lib.strr/2
+      },
+      %InstDef{
+        keyword: "wrtr4",
+        opcode: 70,
+        circuit: :reg,
+        register: :r4,
+        operation: &BBM.Lib.strr/2
+      },
+      %InstDef{
+        keyword: "wrtr5",
+        opcode: 71,
+        circuit: :reg,
+        register: :r5,
+        operation: &BBM.Lib.strr/2
+      },
+      %InstDef{
+        keyword: "wrtr6",
+        opcode: 72,
+        circuit: :reg,
+        register: :r6,
+        operation: &BBM.Lib.strr/2
+      },
+      %InstDef{
+        keyword: "wrtr7",
+        opcode: 73,
+        circuit: :reg,
+        register: :r7,
         operation: &BBM.Lib.strr/2
       },
       
       # memory pointer actions
       %InstDef{
         keyword: "wrtmp",
-        opcode: 62,
+        opcode: 74,
         circuit: :reg,
         register: :mp,
         operation: &BBM.Lib.strr/2
       },
       %InstDef{
         keyword: "incmp",
-        opcode: 63,
+        opcode: 75,
         circuit: :reg,
         register: :mp,
         operation: &BBM.Lib.incr/2
       },
       %InstDef{
         keyword: "decmp",
-        opcode: 64,
+        opcode: 76,
         circuit: :reg,
         register: :mp,
         operation: &BBM.Lib.decr/2
@@ -256,13 +345,13 @@ defmodule BBM.InstructionsSet do
       # memory to stack
       %InstDef{
         keyword: "mm2s",
-        opcode: 70,
+        opcode: 170,
         circuit: :mem_push,
         operation: &BBM.Lib.pipe/1
       },
       %InstDef{
         keyword: "pmm2s",
-        opcode: 72,
+        opcode: 172,
         circuit: :mem_push,
         count: 1,
         operation: &BBM.Lib.pipe/1
@@ -270,13 +359,13 @@ defmodule BBM.InstructionsSet do
       # stack to memory
       %InstDef{
         keyword: "s2mm",
-        opcode: 71,
+        opcode: 171,
         circuit: :pop_mem,
         operation: &BBM.Lib.pipe/1
       },
       %InstDef{
         keyword: "ps2mm",
-        opcode: 73,
+        opcode: 173,
         circuit: :pop_mem,
         count: 1,
         operation: &BBM.Lib.pipe/1
@@ -315,13 +404,6 @@ defmodule BBM.InstructionsSet do
       },
 
       # register to register 
-      %InstDef{
-        keyword: "rx2mp",
-        opcode: 90,
-        circuit: :reg_reg,
-        register: :mp,
-        operation: &BBM.Lib.pipe/1
-      },
       %InstDef{
         keyword: "rx2r0",
         opcode: 91,
@@ -378,11 +460,26 @@ defmodule BBM.InstructionsSet do
         register: :r7,
         operation: &BBM.Lib.pipe/1
       },
+      %InstDef{
+        keyword: "rx2mp",
+        opcode: 99,
+        circuit: :reg_reg,
+        register: :mp,
+        operation: &BBM.Lib.pipe/1
+      },
+      # pointer to reg
+      %InstDef{
+        keyword: "mp2rx",
+        opcode: 100,
+        circuit: :pointer_reg,
+        register: :mp,
+        operation: &BBM.Lib.pipe/1
+      },
       
       #register to memory
       %InstDef{
         keyword: "rx2mm",
-        opcode: 99,
+        opcode: 110,
         circuit: :reg_mem,
         operation: &BBM.Lib.pipe/1
       },
@@ -390,7 +487,7 @@ defmodule BBM.InstructionsSet do
       #memory to register
       %InstDef{
         keyword: "mm2rx",
-        opcode: 100,
+        opcode: 111,
         circuit: :mem_reg,
         operation: &BBM.Lib.pipe/1
       },

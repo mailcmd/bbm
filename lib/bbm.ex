@@ -15,11 +15,18 @@ defmodule BBM do
   alias BBM.Machine
   alias BBM.Instruction, as: Inst
 
-  @insts_by_opcode BBM.InstructionsSet.get()
+  @instruction_set BBM.InstructionsSet.get()
+  @opcodes Enum.map(@instruction_set, fn i -> i.opcode end)  
+  
+  if @opcodes != Enum.uniq(@opcodes) do
+    raise "INSTRUCION SET FAIL, THERE ARE REPEATED OPCODES!!!!"
+  end
+
+  @insts_by_opcode @instruction_set
     |> Enum.map(fn %{opcode: opcode} = inst -> {opcode, inst} end)
     |> Enum.into(%{})
 
-  @insts_by_keyword BBM.InstructionsSet.get()
+  @insts_by_keyword @instruction_set
     |> Enum.map(fn %{keyword: keyword} = inst -> {keyword, inst} end)
     |> Enum.into(%{})
   
@@ -36,7 +43,7 @@ defmodule BBM do
       |> Enum.map(&String.trim/1)
       |> Enum.map(fn
         ";" <> _ -> ""
-        inst -> inst
+        inst -> String.replace(inst, ~r/(.+?);[^"]*/, "\\1")  #"
       end)
       |> Enum.filter(fn s -> debug or s != "" end)
       |> Enum.with_index()
@@ -140,7 +147,7 @@ defmodule BBM do
   ################################################################################################
   def run(program_machine, opts \\ [])
   def run(program, opts) when not is_struct(program, Machine) do
-    %Machine{program: program}
+    %Machine{program: program, steps_counters: 0}
     |> Machine.mem_init()
     |> Machine.set_connections(opts[:connections])
     |> run(opts)
@@ -158,11 +165,13 @@ defmodule BBM do
     
     opts[:debug] == true && bt != 0 &&
       IO.puts("  STACK: #{inspect Enum.reverse(machine.stack), charlists: :as_lists}" <>
-              "- REGS [#{machine.r0} #{machine.r1} #{machine.r2} #{machine.r3} | mp: #{machine.mp}] " <>
+              "- REGS [#{machine.r0} #{machine.r1} #{machine.r2} #{machine.r3} #{machine.r4} #{machine.r5} #{machine.r6} #{machine.r7} | mp: #{machine.mp}] " <>
               "- MEM: #{machine.memory |> ArrayHelper.slice(0, 15) |> :array.to_orddict() |> Enum.filter(fn {_, v} -> v != :undefined end) |> Enum.map(fn {k,v} -> {String.to_atom("#{k}"), v} end) |> inspect}"
       )
-    
-    run(machine, opts)
+      
+    machine
+    |> Map.update(:steps_counters, 0, fn sc -> sc + 1 end)
+    |> run(opts)
   end
   def run(machine, _) do
     IO.puts("-- END OF RUN --")
@@ -245,6 +254,15 @@ defmodule BBM do
     %{ip: ip} = machine
     %{operation: fun, register: r_to} = instruction
     r_from = String.to_atom("r#{operand}")
+    machine
+    |> Machine.set_ip(ip + 1)
+    |> Machine.reg_write(r_to, apply(fun, [Map.get(machine, r_from)]))
+  end
+
+  defcircuit :pointer_reg do
+    %{ip: ip} = machine
+    %{operation: fun, register: r_from} = instruction
+    r_to = String.to_atom("r#{operand}")
     machine
     |> Machine.set_ip(ip + 1)
     |> Machine.reg_write(r_to, apply(fun, [Map.get(machine, r_from)]))

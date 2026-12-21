@@ -1,0 +1,60 @@
+
+@LIST [5, 3, 8, 1, 9, 2, 7, 4]
+; @LIST [9, 8, 7, 5, 4, 3, 2, 1]
+; @LIST [1, 2, 3, 4, 5, 7, 8, 9]
+
+push @LIST
+s2mm #LIST ; array -> mem
+
+wrtr6 0 ; i = 0 (no needed but anyway)
+
+:loop1
+  wrtr7 0 ; j = 0
+  wrtr5 0 ; swapped = 0
+  :loop2
+    rx2mp 7
+    mm2s 1   ; m[j] -> stack
+    incmp   
+    mm2s 1   ; m[j+1] -> stack
+    jsgt :swap
+    
+    :return
+    incr7  ; j = j + 1
+    
+    rx2s 7       ;
+    push #LIST   ;
+    push 1
+    sub
+    rx2s 6
+    sub
+    jslt :loop2  ; j < len - 1 - i
+    
+  rx2s 5 ; swapped -> stack
+  jsez :end ; end if complete round without swaps
+  
+  incr6  ; i = i + 1
+
+  rx2s 6       ;
+  push #LIST   ;
+  push 1       ;
+  sub          ;
+
+  jslt :loop1  ; i < len - 1
+  
+  jump :end    
+
+:swap
+  wrtr5 1 ; swapped = 1
+  rx2mp 7
+  mm2rx 0  ; m[i] -> r0
+  incmp
+  mm2rx 1  ; m[j+1] -> r1
+  rx2mp 7
+  rx2mm 1  ; r1 -> m[j]
+  incmp 
+  rx2mm 0  ; r0 -> m[j+1]
+  jump :return
+
+:end 
+
+

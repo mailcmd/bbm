@@ -62,6 +62,7 @@ defmodule BBM.Machine do
       }
     },
     program: %{},
+    steps_counters: 0,
     stack: [],
     memory: nil,
     ip: 0,
