@@ -1,23 +1,92 @@
 
-@STR "Hello world!\n"
-push @STR
-s2mm #STR
-push 1
-push #STR
-ppmm2out 
+@LIST [5, 3, 8, 1, 9, 2, 7, 4]
+
+;copio el arr a la mem
+push @LIST
+s2mm #LIST
+
+;guardo i / j
+mp2rx 6
+mp2rx 7
+incr7 
+
+:loop1
+  rx2mp 6
+  mm2s 1
+  rx2mp 7
+  mm2s 1
+  jsgt :swap
+  
+  :follow
+  ;j = j + 1
+  incr7 
+  rx2s 7
+  push #LIST
+  jslt :
+
+:loop1
+  ;mp >= len - 1
+  mp2s
+  push #LIST
+  push 1
+  sub
+  jsge :end
+
+  ;guardo mp
+  mp2s
+  
+  mm2rx 0
+  incmp
+  mm2rx 1
+  rx2s 0
+  rx2s 1
+  jsgt :swap
+
+  jump :loop1
+  
+:swap
+  ;mp = i
+  rx2mp 6
+  ;m[i] -> r0
+  mm2rx 0
+  ;mp = j
+  rx2mp 7
+  ;m[j] -> r1
+  mm2rx 1
+  ;mp = i
+  rx2mp 6
+  ;r1 -> m[i]
+  rx2mm 1
+  ;mp = j
+  rx2mp 7
+  ;r0 -> m[j]
+  rx2mm 0
+
+  ;mp = i
+  rx2mp 6
+  ;mp = j
+  rx2mp 7
+  jump :follow
+
+:end
 
 ; push 0
 ; push #STR
 ; push 1
 ; sub
-; ppin2mm 
+; ppin2mm
 ; incmp #STR
 ; push 10
-; s2mm 
+; s2mm
 
 ; push 1
 ; push #STR
 ; push 1
 ; add
 ; decmp #STR
-; ppmm2out 
+; ppmm2out
+
+; for i = 0, i < len-1, i++
+;   for j = i + 1, j < len, j++
+;     i > j -> swap
+    

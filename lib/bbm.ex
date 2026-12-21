@@ -46,6 +46,7 @@ defmodule BBM do
       case [h, Enum.join(t, " ")] do
         [":" <> kw, ""] -> store(":" <> kw, idx)
         ["@" <> kw, <<?">> <> val] -> store("@" <> kw, literal_string_to_list(<<?">> <> val))
+        ["@" <> kw, <<?[>> <> val] -> store("@" <> kw, literal_string_to_list(<<?[>> <> val))
         ["@" <> kw, val] -> store("@" <> kw, String.to_integer(val))
         _ -> :ok
       end
@@ -262,9 +263,10 @@ defmodule BBM do
     %{ip: ip, mp: mp} = machine
     %{operation: fun} = instruction
     r_to = String.to_atom("r#{operand}")
+    [value] = apply(fun, [Machine.mem_get(machine, mp, 1)])
     machine
     |> Machine.set_ip(ip + 1)
-    |> Map.put(r_to, apply(fun, [Machine.mem_get(machine, mp, 1)]))
+    |> Machine.reg_write(r_to, value)
   end
 
   defcircuit :mem_push do
@@ -367,10 +369,15 @@ defmodule BBM do
     end)
   end
 
-  defp literal_string_to_list(str) do
+  defp literal_string_to_list(<<?">> <> _ = str) do
     str 
     |> String.slice(1..-2//1) 
     |> Macro.unescape_string()
     |> to_charlist()
+  end
+  defp literal_string_to_list(<<?[>> <> _ = list) do
+    list 
+    |> Code.eval_string 
+    |> elem(0)
   end
 end

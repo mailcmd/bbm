@@ -350,11 +350,39 @@ defmodule BBM.InstructionsSet do
         register: :r3,
         operation: &BBM.Lib.pipe/1
       },
+      %InstDef{
+        keyword: "rx2r4",
+        opcode: 95,
+        circuit: :reg_reg,
+        register: :r4,
+        operation: &BBM.Lib.pipe/1
+      },
+      %InstDef{
+        keyword: "rx2r5",
+        opcode: 96,
+        circuit: :reg_reg,
+        register: :r5,
+        operation: &BBM.Lib.pipe/1
+      },
+      %InstDef{
+        keyword: "rx2r6",
+        opcode: 97,
+        circuit: :reg_reg,
+        register: :r6,
+        operation: &BBM.Lib.pipe/1
+      },
+      %InstDef{
+        keyword: "rx2r7",
+        opcode: 98,
+        circuit: :reg_reg,
+        register: :r7,
+        operation: &BBM.Lib.pipe/1
+      },
       
       #register to memory
       %InstDef{
         keyword: "rx2mm",
-        opcode: 95,
+        opcode: 99,
         circuit: :reg_mem,
         operation: &BBM.Lib.pipe/1
       },
@@ -362,7 +390,7 @@ defmodule BBM.InstructionsSet do
       #memory to register
       %InstDef{
         keyword: "mm2rx",
-        opcode: 96,
+        opcode: 100,
         circuit: :mem_reg,
         operation: &BBM.Lib.pipe/1
       },
@@ -370,7 +398,7 @@ defmodule BBM.InstructionsSet do
       # jump an offest
       %InstDef{
         keyword: "jump",
-        opcode: 100,
+        opcode: 150,
         circuit: :jump,
         count: 0,
         operation: &BBM.Lib.jmp/2
@@ -379,42 +407,42 @@ defmodule BBM.InstructionsSet do
       # jumps stack vs stack
       %InstDef{
         keyword: "jseq",
-        opcode: 101,
+        opcode: 151,
         circuit: :pop_jump,
         count: 2,
         operation: &BBM.Lib.jeq/3
       },
       %InstDef{
         keyword: "jsne",
-        opcode: 102,
+        opcode: 152,
         circuit: :pop_jump,
         count: 2,
         operation: &BBM.Lib.jne/3
       },
       %InstDef{
         keyword: "jsgt",
-        opcode: 103,
+        opcode: 153,
         circuit: :pop_jump,
         count: 2,
         operation: &BBM.Lib.jgt/3
       },
       %InstDef{
         keyword: "jsge",
-        opcode: 104,
+        opcode: 154,
         circuit: :pop_jump,
         count: 2,
         operation: &BBM.Lib.jge/3
       },
       %InstDef{
         keyword: "jslt",
-        opcode: 105,
+        opcode: 155,
         circuit: :pop_jump,
         count: 2,
         operation: &BBM.Lib.jlt/3
       },
       %InstDef{
         keyword: "jsle",
-        opcode: 106,
+        opcode: 156,
         circuit: :pop_jump,
         count: 2,
         operation: &BBM.Lib.jle/3
@@ -423,14 +451,14 @@ defmodule BBM.InstructionsSet do
       # jumps stack vs zero
       %InstDef{
         keyword: "jsez",
-        opcode: 107,
+        opcode: 157,
         circuit: :pop_jump,
         count: 1,
         operation: &BBM.Lib.jez/3
       },
       %InstDef{
         keyword: "jsnz",
-        opcode: 108,
+        opcode: 158,
         circuit: :pop_jump,
         count: 1,
         operation: &BBM.Lib.jnz/3
