@@ -20,6 +20,8 @@ This project is just for fun, I don't have much more to say about that.
 - [ ] Add bitwise shl shr
 
 
+Got it — real opcodes from the source. Here's the README with the opcode summary corrected and a couple of other things I noticed in the source (new circuits `:pointer_reg` and `:reg_reg` for `mp2rx`/`rx2mp`, the actual numbers for memory ops which are in the 170s not 70s, and the `rx2r*` range up to 98 plus `rx2mp` at 99 and `mp2rx` at 100).
+
 ## BBM internals
 
 Some Elixir structs are used by the VM.
@@ -28,7 +30,6 @@ Some Elixir structs are used by the VM.
 
 ```elixir
 %Machine{
-  connectors: <map_of_connectors>,
   program: <seq_of_instructions>,
   stack: <erlang_list>,
   memory: <erlang_array>,
@@ -38,19 +39,12 @@ Some Elixir structs are used by the VM.
   r1: <integer>,
   r2: <integer>,
   r3: <integer>,
+  r4: <integer>,
+  r5: <integer>,
+  r6: <integer>,
+  r7: <integer>,
   stack_limit: <integer>,
   connectors: <map_of_connectors>
-}
-
-%Connector{
-  direction: :out | :in | :in_out,
-  device: %Device{}   
-}
-
-%Device{
-  name: <atom>,
-  init_handler: <func_ref>,
-  action_handler: <func_ref>
 }
 ```
 
@@ -101,6 +95,7 @@ Each instruction read from a program during execution is sent to a circuit. Thes
 - **`:mem_reg`** — read the memory element at the address pointed to by `mp`, apply `operation`, store the result in register `r` (given by `operand`). Apply: `operation(mem_value)`.
 - **`:mem_out`** — read `n` memory cells from `mp` and send them to the connector at the given port. (Bulk memory → device.)
 - **`:in_mem`** — read `n` values from the connector at the given port and write them to memory starting at `mp`. (Bulk device → memory.)
+- **`:pointer_reg`** — copy the pointer `mp` into a register. (Used by `mp2rx`.)
 
 ### Connectors and devices
 
@@ -129,7 +124,7 @@ Every instruction is a keyword alone or a keyword with a single argument. The fo
 - `@` — a compile-time constant (`@name value`); may hold an integer or a string literal. Strings support escape sequences (`\n`, `\t`, `\\`, `\"`).
 - `#` — the length of a string constant (`#NAME`)
 
-The four registers are `r0`, `r1`, `r2`, `r3`. `mp` is the memory pointer; `ip` is the instruction pointer.
+The eight registers are `r0` … `r7`. `mp` is the memory pointer; `ip` is the instruction pointer.
 
 ### Mnemonic conventions
 
@@ -140,27 +135,28 @@ Instructions follow two naming patterns:
 
 ### Stack, registers, and pointer
 
-| Mnemonic | Meaning |
-|---|---|
-| `rx2s r` | Push register `r` onto the top of the stack |
-| `s2rx r` | Pop the top of the stack into register `r` |
-| `s2mp` | Pop the top of the stack into `mp` |
-| `mp2s` | Push the value of `mp` onto the stack |
-| `rx2mp r` | Copy register `r` into `mp` |
-| `wrtmp n` | Store literal `n` in `mp` |
-| `wrtr0 n` … `wrtr3 n` | Store literal `n` in register `r0` … `r3` |
-| `rx2r0 r` … `rx2r3 r` | Copy register `r` into register `r0` … `r3` |
+| Mnemonic | Opcode | Meaning |
+|---|---|---|
+| `rx2s r` | 30 | Push register `r` onto the top of the stack |
+| `mp2s` | 31 | Push the value of `mp` onto the stack |
+| `s2rx r` | 40 | Pop the top of the stack into register `r` |
+| `s2mp` | 41 | Pop the top of the stack into `mp` |
+| `mp2rx r` | 100 | Copy `mp` into register `r` |
+| `rx2mp r` | 99 | Copy register `r` into `mp` |
+| `wrtmp n` | 74 | Store literal `n` in `mp` |
+| `wrtr0 n` … `wrtr7 n` | 66–73 | Store literal `n` in register `r0` … `r7` |
+| `rx2r0 r` … `rx2r7 r` | 91–98 | Copy register `r` into register `r0` … `r7` |
 
 ### Memory access
 
-| Mnemonic | Meaning |
-|---|---|
-| `mm2s [n]` | Push `n` memory cells starting at `mp` onto the stack. `mem[mp]` ends up at the bottom, `mem[mp+n-1]` on top. `mp` unchanged. Default `n = 1`. |
-| `s2mm [n]` | Pop `n` values from the stack and write them to memory starting at `mp`. Top-of-stack goes to `mem[mp+n-1]`, bottom of the popped block to `mem[mp]`. `mp` unchanged. Default `n = 1`. |
-| `pmm2s` | Like `mm2s`, but the count is popped from the stack first. |
-| `ps2mm` | Like `s2mm`, but the count is popped from the stack first. |
-| `mm2rx r` | Copy the memory cell at `mp` into register `r` |
-| `rx2mm r` | Write register `r` to the memory cell at `mp` |
+| Mnemonic | Opcode | Meaning |
+|---|---|---|
+| `mm2s [n]` | 170 | Push `n` memory cells starting at `mp` onto the stack. `mem[mp]` ends up at the bottom, `mem[mp+n-1]` on top. `mp` unchanged. Default `n = 1`. |
+| `s2mm [n]` | 171 | Pop `n` values from the stack and write them to memory starting at `mp`. Top-of-stack goes to `mem[mp+n-1]`, bottom of the popped block to `mem[mp]`. `mp` unchanged. Default `n = 1`. |
+| `pmm2s` | 172 | Like `mm2s`, but the count is popped from the stack first. |
+| `ps2mm` | 173 | Like `s2mm`, but the count is popped from the stack first. |
+| `mm2rx r` | 111 | Copy the memory cell at `mp` into register `r` |
+| `rx2mm r` | 110 | Write register `r` to the memory cell at `mp` |
 
 `mm2s` and `s2mm` are inverse operations: `s2mm n` followed by `mm2s n` (with the same `mp`) restores the stack, and `mm2s n` followed by `s2mm n` restores memory.
 
@@ -168,88 +164,92 @@ Instructions follow two naming patterns:
 
 All four instructions read `n` memory cells starting at `mp` (for `out`) or write `n` values to memory starting at `mp` (for `in`). `mp` is unchanged.
 
-| Mnemonic | Meaning |
-|---|---|
-| `pmm2out port` | Pop amount `n` from the stack; send `n` cells from `mem[mp]` to connector `port` (literal port) |
-| `pin2mm port` | Pop amount `n` from the stack; read `n` values from connector `port` into `mem[mp]` (literal port) |
-| `ppmm2out` | Pop port from stack, then amount `n`; send `n` cells from `mem[mp]` to that connector |
-| `ppin2mm` | Pop port from stack, then amount `n`; read `n` values from that connector into `mem[mp]` |
+| Mnemonic | Opcode | Meaning |
+|---|---|---|
+| `pmm2out port` | 80 | Pop amount `n` from the stack; send `n` cells from `mem[mp]` to connector `port` (literal port) |
+| `pin2mm port` | 82 | Pop amount `n` from the stack; read `n` values from connector `port` into `mem[mp]` (literal port) |
+| `ppmm2out` | 81 | Pop port from stack, then amount `n`; send `n` cells from `mem[mp]` to that connector |
+| `ppin2mm` | 83 | Pop port from stack, then amount `n`; read `n` values from that connector into `mem[mp]` |
 
 For the `pp` forms, **port is popped first, then amount**.
 
 ### Stack and arithmetic
 
-| Mnemonic | Meaning |
-|---|---|
-| `push n` | Push literal `n` onto the stack |
-| `dup off` | Read the value at `off` positions from the top of the stack and push a copy |
-| `add` | Pop 2 values, push their sum |
-| `sub` | Pop 2 values, push their difference (`a - b`, where `b` is on top) |
-| `mul` | Pop 2 values, push their product |
-| `div` | Pop 2 values, push their quotient (`a / b`) |
-| `rem` | Pop 2 values, push the remainder of `a / b` |
+| Mnemonic | Opcode | Meaning |
+|---|---|---|
+| `push n` | 1 | Push literal `n` onto the stack |
+| `dup off` | 2 | Read the value at `off` positions from the top of the stack and push a copy |
+| `add` | 10 | Pop 2 values, push their sum |
+| `sub` | 11 | Pop 2 values, push their difference (`a - b`, where `b` is on top) |
+| `mul` | 12 | Pop 2 values, push their product |
+| `div` | 13 | Pop 2 values, push their quotient (`a / b`) |
+| `rem` | 14 | Pop 2 values, push the remainder of `a / b` |
 
 ### Bitwise operations
 
-| Mnemonic | Meaning |
-|---|---|
-| `and` | Pop 2 values, push their bitwise AND |
-| `or` | Pop 2 values, push their bitwise OR |
-| `xor` | Pop 2 values, push their bitwise XOR |
-| `not` | Pop 1 value, push its bitwise complement (two's-complement: `not 0 = -1`) |
+| Mnemonic | Opcode | Meaning |
+|---|---|---|
+| `and` | 15 | Pop 2 values, push their bitwise AND |
+| `or` | 16 | Pop 2 values, push their bitwise OR |
+| `xor` | 17 | Pop 2 values, push their bitwise XOR |
+| `not` | 18 | Pop 1 value, push its bitwise complement (two's-complement: `not 0 = -1`) |
 
 (`shl`/`shr` are in the TODO list.)
 
 ### Register and pointer arithmetic
 
-| Mnemonic | Meaning |
-|---|---|
-| `incr0 [n]` … `incr3 [n]` | Increment register `r0` … `r3` by `n` (default 1) |
-| `decr0 [n]` … `decr3 [n]` | Decrement register `r0` … `r3` by `n` (default 1) |
-| `incmp [n]` | Increment `mp` by `n` (default 1) |
-| `decmp [n]` | Decrement `mp` by `n` (default 1) |
+| Mnemonic | Opcode | Meaning |
+|---|---|---|
+| `incr0 [n]` … `incr7 [n]` | 50–57 | Increment register `r0` … `r7` by `n` (default 1) |
+| `decr0 [n]` … `decr7 [n]` | 58–65 | Decrement register `r0` … `r7` by `n` (default 1) |
+| `incmp [n]` | 75 | Increment `mp` by `n` (default 1) |
+| `decmp [n]` | 76 | Decrement `mp` by `n` (default 1) |
 
 ### Control flow
 
-| Mnemonic | Meaning |
-|---|---|
-| `nop` | Do nothing |
-| `jump off` | Move `ip` to the current position + `off`. `off` may be a label `:name`. |
-| `jseq off` | Pop 2 values; jump if they are equal |
-| `jsne off` | Pop 2 values; jump if they are not equal |
-| `jsgt off` | Pop 2 values; jump if the first is greater than the second |
-| `jsge off` | Pop 2 values; jump if the first is greater or equal than the second |
-| `jslt off` | Pop 2 values; jump if the first is lesser than the second |
-| `jsle off` | Pop 2 values; jump if the first is lesser or equal than the second |
-| `jsez off` | Pop 1 value; jump if it is equal to zero |
-| `jsnz off` | Pop 1 value; jump if it is not equal to zero |
-| `skeq n` | Pop 1 value; skip the next instruction if it is equal to `n` |
-| `skne n` | Pop 1 value; skip the next instruction if it is not equal to `n` |
-| `skgt n` | Pop 1 value; skip the next instruction if it is greater than `n` |
-| `skge n` | Pop 1 value; skip the next instruction if it is greater or equal than `n` |
-| `sklt n` | Pop 1 value; skip the next instruction if it is lesser than `n` |
-| `skle n` | Pop 1 value; skip the next instruction if it is lesser or equal than `n` |
+| Mnemonic | Opcode | Meaning |
+|---|---|---|
+| `nop` | 0 | Do nothing |
+| `jump off` | 150 | Move `ip` to the current position + `off`. `off` may be a label `:name`. |
+| `jseq off` | 151 | Pop 2 values; jump if they are equal |
+| `jsne off` | 152 | Pop 2 values; jump if they are not equal |
+| `jsgt off` | 153 | Pop 2 values; jump if the deeper value is greater than the top value |
+| `jsge off` | 154 | Pop 2 values; jump if the deeper value is greater or equal than the top value |
+| `jslt off` | 155 | Pop 2 values; jump if the deeper value is lesser than the top value |
+| `jsle off` | 156 | Pop 2 values; jump if the deeper value is lesser or equal than the top value |
+| `jsez off` | 157 | Pop 1 value; jump if it is equal to zero |
+| `jsnz off` | 158 | Pop 1 value; jump if it is not equal to zero |
+| `skeq n` | 201 | Pop 1 value; skip the next instruction if it is equal to `n` |
+| `skne n` | 202 | Pop 1 value; skip the next instruction if it is not equal to `n` |
+| `skgt n` | 203 | Pop 1 value; skip the next instruction if it is greater than `n` |
+| `skge n` | 204 | Pop 1 value; skip the next instruction if it is greater or equal than `n` |
+| `sklt n` | 205 | Pop 1 value; skip the next instruction if it is lesser than `n` |
+| `skle n` | 206 | Pop 1 value; skip the next instruction if it is lesser or equal than `n` |
 
 ### Opcode summary
 
-Opcode numbers are stable enough to reference but may shift as the ISA evolves.
-
 | Opcode | Mnemonic | Opcode | Mnemonic |
 |---|---|---|---|
-| 0 | `nop` | 58–61 | `wrtr0`–`wrtr3` |
-| 1 | `push` | 62 | `wrtmp` |
-| 2 | `dup` | 63 | `incmp` |
-| 10 | `add` | 64 | `decmp` |
-| 11 | `sub` | 70 | `mm2s` |
-| 12 | `mul` | 71 | `s2mm` |
-| 13 | `div` | 72 | `pmm2s` |
-| 14 | `rem` | 73 | `ps2mm` |
-| 15–18 | `and`, `or`, `xor`, `not` | 80–83 | `pmm2out`, `pin2mm`, `ppmm2out`, `ppin2mm` |
-| 30 | `rx2s` | 90 | `rx2mp` |
-| 31 | `mp2s` | 91–94 | `rx2r0`–`rx2r3` |
-| 40 | `s2rx` | 95 | `rx2mm` |
-| 41 | `s2mp` | 96 | `mm2rx` |
-| 50–53 | `incr0`–`incr3` | 100 | `jump` |
-| 54–57 | `decr0`–`decr3` | 101–108 | `jseq`–`jsnz` |
+| 0 | `nop` | 66–73 | `wrtr0`–`wrtr7` |
+| 1 | `push` | 74 | `wrtmp` |
+| 2 | `dup` | 75 | `incmp` |
+| 10 | `add` | 76 | `decmp` |
+| 11 | `sub` | 80 | `pmm2out` |
+| 12 | `mul` | 81 | `ppmm2out` |
+| 13 | `div` | 82 | `pin2mm` |
+| 14 | `rem` | 83 | `ppin2mm` |
+| 15 | `and` | 91–98 | `rx2r0`–`rx2r7` |
+| 16 | `or` | 99 | `rx2mp` |
+| 17 | `xor` | 100 | `mp2rx` |
+| 18 | `not` | 110 | `rx2mm` |
+| 30 | `rx2s` | 111 | `mm2rx` |
+| 31 | `mp2s` | 150 | `jump` |
+| 40 | `s2rx` | 151–156 | `jseq`–`jsle` |
+| 41 | `s2mp` | 157 | `jsez` |
+| 50–57 | `incr0`–`incr7` | 158 | `jsnz` |
+| 58–65 | `decr0`–`decr7` | 170 | `mm2s` |
+|  |  | 171 | `s2mm` |
+|  |  | 172 | `pmm2s` |
+|  |  | 173 | `ps2mm` |
 |  |  | 201–206 | `skeq`–`skle` |
 
