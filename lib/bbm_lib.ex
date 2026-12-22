@@ -6,6 +6,8 @@ defmodule BBM.Lib do
   
   def jmp(ip, o), do: ip + o
   
+  def jmpabs(_, o), do: o
+
   def jeq(ip, [a, b], o) when a == b, do: ip + o
   def jeq(ip, _, _), do: ip + 1
   

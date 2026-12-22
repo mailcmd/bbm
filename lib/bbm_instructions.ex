@@ -111,6 +111,20 @@ defmodule BBM.InstructionsSet do
         count: 1,
         operation: &Bitwise.bnot/1
       },
+      %InstDef{
+        keyword: "shl",
+        opcode: 19,
+        circuit: :pop_push,
+        count: 2,
+        operation: &Bitwise.<<</2
+      },
+      %InstDef{
+        keyword: "shr",
+        opcode: 20,
+        circuit: :pop_push,
+        count: 2,
+        operation: &Bitwise.>>>/2
+      },
       
       # Moving register --> stack
       %InstDef{
@@ -493,6 +507,21 @@ defmodule BBM.InstructionsSet do
       },
 
       # jump an offest
+      %InstDef{
+        keyword: "call",
+        opcode: 148,
+        circuit: :jump,
+        count: -1,
+        operation: &BBM.Lib.jmp/2
+      },
+      %InstDef{
+        keyword: "ret",
+        opcode: 149,
+        circuit: :jump,
+        count: 1,
+        operation: &BBM.Lib.jmpabs/2
+      },
+      
       %InstDef{
         keyword: "jump",
         opcode: 150,

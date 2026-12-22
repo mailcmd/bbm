@@ -19,7 +19,7 @@ defmodule BBM do
   @opcodes Enum.map(@instruction_set, fn i -> i.opcode end)  
   
   if @opcodes != Enum.uniq(@opcodes) do
-    raise "INSTRUCION SET FAIL, THERE ARE REPEATED OPCODES!!!!"
+    raise "INSTRUCION SET FAIL, EXISTS REPEATED OPCODES!!!!"
   end
 
   @insts_by_opcode @instruction_set
@@ -87,7 +87,7 @@ defmodule BBM do
 
               # operand is a integer                    
               is_string_integer(op) ->
-                %Inst{opcode: @insts_by_keyword[kw].opcode, operand: String.to_integer(op)}
+                %Inst{opcode: @insts_by_keyword[kw].opcode, operand: to_integer(op)}
               
               # operand is a label  
               match?(":"<>_, op) and is_integer(recover(op)) ->
@@ -147,7 +147,7 @@ defmodule BBM do
   ################################################################################################
   def run(program_machine, opts \\ [])
   def run(program, opts) when not is_struct(program, Machine) do
-    %Machine{program: program, steps_counters: 0}
+    %Machine{program: program, steps_counter: 0}
     |> Machine.mem_init()
     |> Machine.set_connections(opts[:connections])
     |> run(opts)
@@ -165,16 +165,17 @@ defmodule BBM do
     
     opts[:debug] == true && bt != 0 &&
       IO.puts("  STACK: #{inspect Enum.reverse(machine.stack), charlists: :as_lists}" <>
+              "- POINTERS: #{inspect Enum.reverse(machine.pointers_stack), charlists: :as_lists}" <>
               "- REGS [#{machine.r0} #{machine.r1} #{machine.r2} #{machine.r3} #{machine.r4} #{machine.r5} #{machine.r6} #{machine.r7} | mp: #{machine.mp}] " <>
               "- MEM: #{machine.memory |> ArrayHelper.slice(0, 15) |> :array.to_orddict() |> Enum.filter(fn {_, v} -> v != :undefined end) |> Enum.map(fn {k,v} -> {String.to_atom("#{k}"), v} end) |> inspect}"
       )
       
     machine
-    |> Map.update(:steps_counters, 0, fn sc -> sc + 1 end)
+    |> Map.update(:steps_counter, 0, fn sc -> sc + 1 end)
     |> run(opts)
   end
-  def run(machine, _) do
-    IO.puts("-- END OF RUN --")
+  def run(machine, opts) do
+    opts[:debug] == true && IO.puts("-- END OF RUN --")
     machine
   end
   
@@ -183,7 +184,22 @@ defmodule BBM do
   ################################################################################################
   defcircuit :jump do
     %{ip: ip} = machine
-    %{operation: fun} = instruction
+    %{operation: fun, count: pop_c} = instruction
+    {operand, machine} = 
+      if pop_c > 0 do 
+        {[pointer], machine} = Machine.pointers_pop(machine, pop_c) 
+        {pointer, machine}
+      else
+        {operand, machine}
+      end
+    
+    machine = 
+      if pop_c < 0 do
+        Machine.pointers_push(machine, ip + 1)
+      else 
+        machine
+      end
+    
     machine
     |> Machine.set_ip(apply(fun, [ip, operand]))
   end
@@ -358,14 +374,6 @@ defmodule BBM do
   ## Privates
   ################################################################################################
 
-  defp is_string_integer(str) when is_binary(str) do
-    case Integer.parse(str) do
-      {_, ""} -> true
-      _ -> false
-    end
-  end
-  defp is_string_integer(_), do: false
-  
   defp store(key, value) do
     :persistent_term.put({__MODULE__, key}, value)
     :ok
@@ -387,6 +395,20 @@ defmodule BBM do
     end)
   end
 
+  defp is_string_integer(str) when is_binary(str) do
+    try do
+      case Code.eval_string(str) do
+        {n, []} when is_integer(n) -> true
+        _ -> false
+      end
+    rescue 
+      _ -> false
+    end
+  end
+  defp is_string_integer(_), do: false
+  
+  defp to_integer(str), do: str |> Code.eval_string() |> elem(0)
+  
   defp literal_string_to_list(<<?">> <> _ = str) do
     str 
     |> String.slice(1..-2//1) 

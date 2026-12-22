@@ -62,8 +62,9 @@ defmodule BBM.Machine do
       }
     },
     program: %{},
-    steps_counters: 0,
+    steps_counter: 0,
     stack: [],
+    pointers_stack: [],
     memory: nil,
     ip: 0,
     mp: 0,
@@ -176,6 +177,23 @@ defmodule BBM.Machine do
     %{machine | stack: List.flatten([values] ++ stack)}
   end
   
+  def pointers_pop(machine, count, acc \\ [])
+  def pointers_pop(machine, 0, acc), do: {acc, machine}
+  def pointers_pop(%{pointers_stack: [a | pointers_stack]} = machine, count, acc) do
+    machine
+    |> Map.put(:pointers_stack, pointers_stack)
+    |> pointers_pop(count - 1, [a | acc])
+  end
+  def pointers_pop(%{pointers_stack: []}, _, _) do
+    raise RuntimeError.StackUnderflow,
+          message: "There is not enough data in the pointer stack to perform this operation"
+  end
+
+  def pointers_push(machine, values) do
+    %{pointers_stack: pointers_stack} = machine
+    %{machine | pointers_stack: List.flatten([values] ++ pointers_stack)}
+  end
+
   def conn_write(machine, port, data) do
     if machine.connectors[port] == nil do
       raise BootError.UnknownConnector,

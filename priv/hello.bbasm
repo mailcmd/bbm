@@ -1,0 +1,11 @@
+; Run from iex with:
+; iex> "priv/hello.bbasm"
+;      |> BBM.compile_file(debug: false) 
+;      |> BBM.run(debug: false, connections: [{1, BBM.Machine.Device.display}])
+
+@MSG "Hello World!\n"
+
+push @MSG ; push string to stack 
+s2mm #MSG ; move from stack to memory
+push #MSG ; push the length N of string to stack
+pmm2out 1 ; pop N and write N elements from memory to connector 1 (display) 
