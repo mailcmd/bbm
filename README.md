@@ -121,13 +121,11 @@ Each instruction read from a program during execution is sent to a circuit. Thes
 
 A **connector** exposes a port number to the program. Each connector has:
 
-- `port` — a non-negative integer identifying the port
 - `direction` — `:in`, `:out`, or `:in_out`
 - `device` — a `Device` struct (or `nil`)
 
 A **device** has:
 
-- `type` — `:in`, `:out`, or `:in_out` (must match the connector's direction)
 - `name` — free-form string, for identification
 - `init_handler` — function called on boot
 - `action_handler` — function called on every input/output operation
