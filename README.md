@@ -19,9 +19,6 @@ This project is just for fun, I don't have much more to say about that.
 - [x] Add #<constant> to get length in compile time
 - [ ] Add bitwise shl shr
 
-
-Got it — real opcodes from the source. Here's the README with the opcode summary corrected and a couple of other things I noticed in the source (new circuits `:pointer_reg` and `:reg_reg` for `mp2rx`/`rx2mp`, the actual numbers for memory ops which are in the 170s not 70s, and the `rx2r*` range up to 98 plus `rx2mp` at 99 and `mp2rx` at 100).
-
 ## BBM internals
 
 Some Elixir structs are used by the VM.
