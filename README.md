@@ -27,22 +27,45 @@ Some Elixir structs are used by the VM.
 
 ```elixir
 %Machine{
-  program: <seq_of_instructions>,
-  stack: <erlang_list>,
-  memory: <erlang_array>,
-  ip: <integer>,
-  mp: <integer>,
-  r0: <integer>,
-  r1: <integer>,
-  r2: <integer>,
-  r3: <integer>,
-  r4: <integer>,
-  r5: <integer>,
-  r6: <integer>,
-  r7: <integer>,
-  stack_limit: <integer>,
   connectors: <map_of_connectors>
+    connectors: %{
+      0 => %Connector{
+        direction: :in,
+        device: nil
+      },
+      1 => %Connector{
+        direction: :out,
+        device: nil
+      }
+    },
+    program: %{},
+    steps_counter: 0,
+    stack: [],
+    pointers_stack: [],
+    memory: nil,
+    ip: 0,
+    mp: 0,
+    r0: 0,
+    r1: 0,
+    r2: 0,
+    r3: 0,
+    r4: 0,
+    r5: 0,
+    r6: 0,
+    r7: 0
 }
+
+%Device{
+    name: nil, 
+    init_handler: nil, 
+    action_handler: nil
+}
+
+%Connector{
+    direction: nil,  # :out | :in | :in_out
+    device: nil
+}
+
 ```
 
 The machine has an abstraction layer to access stack and memory. It enforces a maximum stack size (`stack_limit`); exceeding it raises `RuntimeError.StackOverflow`.
